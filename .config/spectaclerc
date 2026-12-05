@@ -1,5 +1,18 @@
+[Annotations]
+annotationToolType=3
+freehandStrokeColor=255,255,255
+textFont=Sans Serif,36,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0
+textFontColor=255,255,255
+
 [ImageSave]
+lastImageSaveAsLocation=file:///home/ali/Downloads/host/Screenshot_20261204_203747.png
+lastImageSaveLocation=file:///home/ali/Downloads/host/Screenshot_20261204_203747.png
 translatedScreenshotsFolder=Screenshots
 
 [VideoSave]
 translatedScreencastsFolder=Screencasts
+
+[ViewerWindow]
+1920x1080 screen: Height=1014
+1920x1080 screen: Width=932
+1920x1080 screen: Window-Maximized=true

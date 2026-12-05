@@ -28,8 +28,8 @@ picom
 # Polkit authentication agent — i3 autostarts /usr/libexec/xfce-polkit
 xfce-polkit
 
-# Screenshot
-spectacle
+# Screenshot — i3 binds Print keys to flameshot
+flameshot
 
 # Audio & display controls
 pipewire
@@ -39,16 +39,19 @@ playerctl
 pamixer
 brightnessctl
 
-# Terminal & shell — ghostty is $term in i3 and hosts btop (xfce4-terminal kept as fallback)
-xfce4-terminal
+# Terminal & shell — ghostty is $term in i3 and hosts btop (from the scottames/ghostty COPR, see notes below)
 ghostty
 zsh
+tmux
+zoxide
+atuin
 
 # Wallpaper
 feh
 
-# Screen lock & editor — i3 binds $lock to xsecurelock and $editor to codium
+# Screen lock & editor — i3 binds $lock to xsecurelock; $editor is Zed (flatpak), codium kept for extensions
 xsecurelock
+neovim
 codium
 
 # Editors, VCS & CLI tools
@@ -62,15 +65,20 @@ eza
 xclip
 unzip
 btop
+nvtop
+gdu
+git-delta
+fzf
+bat
 
 # File manager, media & calculator (i3 binds Mod+Shift+p to gnome-calculator)
 nemo
 mpv
+imv
 gnome-calculator
 xdg-user-dirs
 
 # Browsers and PDF
-librewolf
 okular
 torbrowser-launcher
 discord
@@ -87,8 +95,10 @@ fontconfig
 #             Mod+e (the $editor binding) is broken on a fresh machine.
 #
 # NOT installable from Fedora repos — provisioned separately:
-#   zellij               -> GitHub release binary into ~/.local/bin
+#   ghostty              -> `sudo dnf copr enable scottames/ghostty` first
 #   lazygit              -> `go install github.com/jesseduffield/lazygit@latest`
+#   lazydocker           -> `go install github.com/jesseduffield/lazydocker@latest`
+#                           + `systemctl --user enable --now podman.socket`
 #   oh-my-zsh + its zsh-autosuggestions / zsh-syntax-highlighting
 #                        -> git clones (the dnf versions do not satisfy
 #                           ZSH_PLUGINS, so we match what this machine runs)

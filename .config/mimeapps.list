@@ -1,20 +1,20 @@
 [Added Associations]
-application/json=vscodium.desktop;
-application/x-docbook+xml=vscodium.desktop;
-application/x-yaml=vscodium.desktop;
-text/markdown=vscodium.desktop;
-text/plain=vscodium.desktop;
-text/x-cmake=vscodium.desktop;
+application/json=dev.zed.Zed.desktop;
+application/x-docbook+xml=dev.zed.Zed.desktop;
+application/x-yaml=dev.zed.Zed.desktop;
+text/markdown=dev.zed.Zed.desktop;
+text/plain=dev.zed.Zed.desktop;
+text/x-cmake=dev.zed.Zed.desktop;
 
 [Default Applications]
-application/json=vscodium.desktop;
+application/json=dev.zed.Zed.desktop
 application/pdf=org.kde.okular.desktop
-application/x-docbook+xml=vscodium.desktop;
-application/x-yaml=vscodium.desktop;
+application/x-docbook+xml=dev.zed.Zed.desktop
+application/x-yaml=dev.zed.Zed.desktop
 text/html=app.zen_browser.zen.desktop
-text/markdown=vscodium.desktop;
-text/plain=vscodium.desktop;
-text/x-cmake=vscodium.desktop;
+text/markdown=dev.zed.Zed.desktop
+text/plain=dev.zed.Zed.desktop
+text/x-cmake=dev.zed.Zed.desktop
 video/mp4=mpv.desktop
 video/quicktime=mpv.desktop
 video/webm=mpv.desktop
@@ -27,3 +27,13 @@ x-scheme-handler/https=app.zen_browser.zen.desktop
 x-scheme-handler/unknown=app.zen_browser.zen.desktop
 application/xhtml+xml=app.zen_browser.zen.desktop
 x-scheme-handler/mailto=eu.betterbird.Betterbird.desktop
+x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/t3code=com.t3tools.T3Code.desktop
+inode/directory=nemo.desktop
+image/png=imv.desktop
+image/jpeg=imv.desktop
+image/gif=imv.desktop
+image/webp=imv.desktop
+image/bmp=imv.desktop
+image/tiff=imv.desktop
+image/svg+xml=imv.desktop

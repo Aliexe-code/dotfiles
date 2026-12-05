@@ -194,6 +194,7 @@ keybinds clear-defaults=true {
     }
     shared_except "locked" "scroll" "search" {
         bind "Ctrl s" { SwitchToMode "scroll"; }
+        bind "Alt m" { ToggleMouseMode; }
     }
     shared_except "locked" "tab" {
         bind "Ctrl t" { SwitchToMode "tab"; }
@@ -368,13 +369,13 @@ default_mode "normal"
 // theme_dir "/tmp"
  
 // Toggle enabling the mouse mode.
-// On certain configurations, or terminals this could
-// potentially interfere with copying text.
+// Disabled so mouse drags select text (copy/paste) instead of panes.
+// Press Alt+m inside Zellij to toggle mouse mode back on for clicking/resizing panes.
 // Options:
-//   - true (default)
+//   - true
 //   - false
 // 
-// mouse_mode false
+mouse_mode false
  
 // Toggle having pane frames around the panes
 // Options:

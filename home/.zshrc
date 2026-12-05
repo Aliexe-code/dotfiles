@@ -127,7 +127,7 @@ autoload -Uz compinit && compinit
 unset bash_color_prompt_disable 2>/dev/null
 
 # Default editor
-export EDITOR=vim
+# EDITOR set to nvim at the bottom of this file
 export VISUAL=vim
 
 # Colors
@@ -178,7 +178,7 @@ alias cheats='cat ~/docs/system-guide/README.md'
 export PATH=/home/ali/.kilo/bin:$PATH
 
 
-alias z='zellij'
+# alias z=zellij  (removed: z is now zoxide)
 
 # opencode
 export PATH=/home/ali/.opencode/bin:$PATH
@@ -196,14 +196,37 @@ export PATH
 # END QODER_DISPATCHER_PATH v1
 
 # Dotfiles
-alias dotcd='cd ~/dotfiles'
-alias dotstatus='git -C ~/dotfiles status'
+alias dotcd='cd ~/.config/dotfiles'
+alias dotstatus='git -C ~/.config/dotfiles status'
 # Capture live config -> repo, snapshot installed packages, commit, push.
 # These lived in ~/.config/fish/aliases.fish, which was dropped with fish.
 dotpush() {
-  ~/dotfiles/scripts/sync.sh &&
-    ~/dotfiles/scripts/backup.sh &&
-    git -C ~/dotfiles add -A &&
-    git -C ~/dotfiles commit -m "chore: $(date '+%Y-%m-%d %H:%M:%S')" &&
-    git -C ~/dotfiles push
+  ~/.config/dotfiles/scripts/sync.sh &&
+    ~/.config/dotfiles/scripts/backup.sh &&
+    git -C ~/.config/dotfiles add -A &&
+    git -C ~/.config/dotfiles commit -m "chore: $(date '+%Y-%m-%d %H:%M:%S')" &&
+    git -C ~/.config/dotfiles push
 }
+
+# fnm
+FNM_PATH="/home/ali/.local/share/fnm"
+if [ -d "$FNM_PATH" ]; then
+  export PATH="$FNM_PATH:$PATH"
+  eval "$(fnm env --shell zsh)"
+fi
+
+# Claude Code sessions
+alias cc='claude -c --fork-session'   # continue the last session here, as a copy
+alias ccn='claude'                    # fresh session (loads PROGRESS.md via hook)
+alias ccr='claude -r'                 # pick an old session from a list
+alias ccw='claude -w'                 # fresh session in its own git worktree (for parallel work)
+
+# --- 2026-12-05 app cleanup ---
+export EDITOR=nvim
+export VISUAL=nvim
+export TERMINAL=ghostty
+export DOCKER_HOST="unix://${XDG_RUNTIME_DIR}/podman/podman.sock"  # lets lazydocker talk to podman
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"           # z <dir>, zi = fuzzy pick
+command -v atuin  >/dev/null && eval "$(atuin init zsh --disable-up-arrow)"  # Ctrl+R history search
+alias lzd='lazydocker'
+alias zed='flatpak run dev.zed.Zed'

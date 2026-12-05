@@ -1,6 +1,6 @@
 # 🪐 Ali's Fedora + i3 Dotfiles
 
-Reproducible configuration for **Fedora 44 (i3 spin)**: the **[i3](https://i3wm.org/)** tiling window manager on **X11**, **Polybar**, **Rofi**, **Dunst**, **Picom**, the **zsh** shell, and **ghostty** (terminal and `btop` host).
+Reproducible configuration for **Fedora 44 (i3 spin)**: the **[i3](https://i3wm.org/)** tiling window manager on **X11**, **Polybar**, **Rofi**, **Dunst**, **Picom**, the **zsh** shell, and **Ghostty** (terminal and `btop` host).
 
 > Reinstalling? Jump to [Quick Start](#-quick-start-on-a-fresh-fedora-install).
 
@@ -20,12 +20,14 @@ This repo is the **only** place these configs exist. Most of `~/.config` is syml
 | **Compositor** | [Picom](https://github.com/yshui/picom) |
 | **Display Manager** | LightDM (`lightdm-gtk` greeter) |
 | **Shell** | zsh + oh-my-zsh (`robbyrussell`; autosuggestions, syntax-highlighting) |
-| **Terminal** | ghostty (`$term`), xfce4-terminal kept as fallback |
-| **Editor** | [Neovim](https://neovim.io/) (kickstart-based) & [VSCodium](https://vscodium.com/) (`codium`) |
-| **Terminal Workspace** | [zellij](https://zellij.dev/) |
+| **Terminal** | [Ghostty](https://ghostty.org/) (`$term`) |
+| **Editor** | [Zed](https://zed.dev/) (flatpak, `$editor`), [Neovim](https://neovim.io/) (`$EDITOR`), VSCodium for extensions |
+| **Terminal Workspace** | tmux |
+| **Shell tools** | zoxide (`z`), atuin (`Ctrl+R`), git-delta, lazygit (`lg`), lazydocker (`lzd`) |
+| **Clipboard** | [CopyQ](https://hluk.github.io/CopyQ/) (flatpak, `Mod+Shift+v`) |
 | **Coding Agents** | opencode, kilo |
 | **Browsers** | Zen (`$browser`) + LibreWolf |
-| **Screenshots** | [Spectacle](https://apps.kde.org/spectacle/) |
+| **Screenshots** | [Flameshot](https://flameshot.org/) |
 | **Wallpaper / Lock** | `feh` / `xsecurelock` (`Mod+l`); the power menu locks with `i3lock` |
 | **File Manager** | Nemo (Thunar also present from the spin) |
 | **Colors** | Nord palette (`#2E3440` / `#88C0D0`), Adwaita GTK theme, Breeze icons |
@@ -36,8 +38,8 @@ This repo is the **only** place these configs exist. Most of `~/.config` is syml
 ## ⚡ Quick Start on a Fresh Fedora Install
 
 ```bash
-git clone https://github.com/Aliexe-code/dotfiles.git ~/dotfiles
-cd ~/dotfiles
+git clone https://github.com/Aliexe-code/dotfiles.git ~/.config/dotfiles
+cd ~/.config/dotfiles
 ./scripts/provision.sh --dry-run   # read what it would do, change nothing
 ./scripts/provision.sh             # do it
 ```
@@ -82,18 +84,20 @@ After provisioning a new machine: sign in again, or use each browser's own sync.
 | `Mod + b` | Browser (`$browser` = zen) |
 | `Mod + m` | Email (`$mail` = betterbird) |
 | `Mod + Shift + b` | Tor Browser |
-| `Mod + e` | Editor (`codium`) |
+| `Mod + e` | Editor (Zed) |
+| `Mod + Shift + v` | Clipboard history (CopyQ) |
+| `Mod + Ctrl + g` | `nvtop` (GPU) |
 | `Mod + Shift + n` | File manager (`nemo`) |
 | `Mod + Shift + s` | SSH launcher (`rofi -show ssh`) |
 | `Mod + grave` / `Mod + Ctrl + Return` | `btop` in a ghostty window |
 | `Mod + Shift + p` | Calculator (`gnome-calculator`) |
 
-### Screenshots (Spectacle)
+### Screenshots (Flameshot, saved to `~/Pictures/Screenshots`)
 | Key | Action |
 | :--- | :--- |
-| `Print` | Capture region (`spectacle -r`) |
-| `Shift + Print` | Capture full screen (`spectacle -f`) |
-| `Mod + Print` | Capture active window (`spectacle -a`) |
+| `Print` | Pick a region and annotate (`flameshot gui`) |
+| `Shift + Print` | Full desktop, copied and saved |
+| `Mod + Print` | Current monitor, copied and saved |
 
 ### Window Management
 | Key | Action |
@@ -145,7 +149,7 @@ After provisioning a new machine: sign in again, or use each browser's own sync.
 ## 📁 Repository Structure
 
 ```text
-~/dotfiles/
+~/.config/dotfiles/
 ├── .config/
 │   ├── i3/             # Window manager config + wallpaper
 │   ├── polybar/        # Status bar (bar name: top), scripts, power menu
@@ -192,7 +196,7 @@ After provisioning a new machine: sign in again, or use each browser's own sync.
 Two modes, defined in [`scripts/manifest`](scripts/manifest):
 
 - **link** (`i3`, `polybar`, `picom`, `rofi`, `dunst`, `ghostty`, `fontconfig`, `gtk-3.0`, `xsettingsd`, `nvim`, `lazygit`, `zellij`, plus `~/.zshrc`, `~/.zshenv`, `~/.gitconfig`) — the repo file *is* the live file, so edits are tracked instantly.
-- **copy** (`btop`, `opencode`, `kilo`, `mimeapps.list`, `spectaclerc`) — these rewrite their own config directory (opencode drops `node_modules/` and `service.json` beside its jsonc; btop rewrites `btop.conf` on exit). Symlinking them would fill `git status` with generated junk, so they are copied out and captured back on demand.
+- **copy** (`flameshot`, `btop`, `opencode`, `kilo`, `mimeapps.list`, `xdg-terminals.list`, `spectaclerc`) — these rewrite their own config directory (opencode drops `node_modules/` and `service.json` beside its jsonc; btop rewrites `btop.conf` on exit). Symlinking them would fill `git status` with generated junk, so they are copied out and captured back on demand.
 
 Push everything from anywhere:
 
@@ -203,10 +207,10 @@ dotpush      # sync.sh + backup.sh + git add/commit/push (defined in .zshrc)
 Or step by step:
 
 ```bash
-~/dotfiles/scripts/sync.sh --dry-run   # show what would be captured
-~/dotfiles/scripts/sync.sh             # capture copy-managed edits
-~/dotfiles/scripts/backup.sh           # refresh the package snapshot
-git -C ~/dotfiles status
+~/.config/dotfiles/scripts/sync.sh --dry-run   # show what would be captured
+~/.config/dotfiles/scripts/sync.sh             # capture copy-managed edits
+~/.config/dotfiles/scripts/backup.sh           # refresh the package snapshot
+git -C ~/.config/dotfiles status
 ```
 
 `sync.sh` refuses anything in its `FORBIDDEN` list and anything whose filename
@@ -216,8 +220,8 @@ of `~/.config`" option.
 ### Re-applying the configs
 
 ```bash
-~/dotfiles/scripts/deploy.sh --dry-run
-~/dotfiles/scripts/deploy.sh
+~/.config/dotfiles/scripts/deploy.sh --dry-run
+~/.config/dotfiles/scripts/deploy.sh
 ```
 
 Idempotent: already-linked entries are skipped, anything replaced moves to

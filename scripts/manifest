@@ -11,11 +11,11 @@ LINK_APPS=(i3 polybar picom rofi dunst ghostty fontconfig gtk-3.0 xsettingsd laz
 # (btop rewrites btop.conf on exit; opencode/kilo drop node_modules, service.json
 # and package-lock.json next to the file we care about). Symlinking would put
 # generated junk into `git status`.
-COPY_APPS=("btop:btop.conf" "opencode:opencode.jsonc" "kilo:kilo.jsonc")
+COPY_APPS=("flameshot:flameshot.ini" "btop:btop.conf" "opencode:opencode.jsonc" "kilo:kilo.jsonc")
 
 # Copied single files that live directly in ~/.config.
 # mimeapps.list and spectaclerc are rewritten by xdg tools / Spectacle itself.
-COPY_FILES=(mimeapps.list spectaclerc)
+COPY_FILES=(mimeapps.list xdg-terminals.list spectaclerc)
 
 # Symlinked from repo/home/ into ~.
 LINK_HOME=(.zshrc .zshenv .gitconfig)

@@ -22,7 +22,7 @@ smart_borders on
 set $term        ghostty
 set $browser     flatpak run app.zen_browser.zen
 set $mail        flatpak run eu.betterbird.Betterbird
-set $editor      codium
+set $editor      flatpak run dev.zed.Zed
 set $menu        rofi -show drun
 set $fileman     nemo
 set $lock        "xsecurelock"
@@ -41,8 +41,8 @@ bindsym $mod+m        exec $mail
 bindsym $mod+e        exec $editor
 bindsym $mod+Shift+n  exec $fileman
 bindsym $mod+Shift+s  exec "rofi -show ssh"
-bindsym $mod+grave    exec "ghostty -e btop"
-bindsym $mod+Ctrl+Return exec "ghostty -e btop"
+bindsym $mod+grave    exec "$term -e btop"
+bindsym $mod+Ctrl+Return exec "$term -e btop"
 
 # ---------------------------------------------------------------------
 # Extra app shortcuts (memorize)
@@ -51,9 +51,9 @@ bindsym $mod+Ctrl+Return exec "ghostty -e btop"
 # ---------------------------------------------------------------------
 # Screenshots — Spectacle (Print = select region, GUI kept)
 # ---------------------------------------------------------------------
-bindsym Print exec spectacle -r
-bindsym Shift+Print exec spectacle -f
-bindsym $mod+Print exec spectacle -a
+bindsym Print exec flameshot gui
+bindsym Shift+Print exec flameshot full --clipboard --path ~/Pictures/Screenshots
+bindsym $mod+Print exec flameshot screen --clipboard --path ~/Pictures/Screenshots
 
 # kill focused window - layout-independent (single bindcode covers both US/AR, same keycode 24)
 bindcode $mod+24 kill
@@ -176,7 +176,7 @@ exec_always --no-startup-id "setxkbmap -layout us,eg -variant ,basic -option 'gr
 # Floating window rules
 # ---------------------------------------------------------------------
 for_window [class="^.*"] border pixel 2
-for_window [class="librewolf"] border none
+for_window [class="zen"] border none
 for_window [class="firefox"]   border none
 for_window [class="mpv"]       floating enable
 for_window [class="imv"]       floating enable
@@ -233,3 +233,10 @@ bindsym $mod+Shift+b exec torbrowser-launcher
 
 exec --no-startup-id xsettingsd
 exec --no-startup-id /usr/libexec/xdg-desktop-portal
+
+# --- 2026-12-05 app cleanup ---
+exec --no-startup-id flatpak run com.github.hluk.copyq --start-server
+exec --no-startup-id flameshot
+bindsym $mod+Shift+v exec flatpak run com.github.hluk.copyq toggle
+bindsym $mod+Ctrl+g exec "$term -e nvtop"
+for_window [class="copyq"] floating enable

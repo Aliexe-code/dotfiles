@@ -211,6 +211,7 @@ done
 
 step "Done"
 echo "    Deliberately not provisioned (personal toolchains):"
-echo "      zellij   -> GitHub release binary, lives in ~/.local/bin"
+echo "      ghostty  -> sudo dnf copr enable scottames/ghostty && sudo dnf install ghostty"
+echo "      lazydocker -> go install github.com/jesseduffield/lazydocker@latest; systemctl --user enable --now podman.socket"
 echo "      lazygit  -> go install github.com/jesseduffield/lazygit@latest"
 echo "      V, Zig, bun, Node -> each upstream's own installer"

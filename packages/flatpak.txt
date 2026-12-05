@@ -5,5 +5,7 @@
 # snapshot; scripts/backup.sh reports installed apps but never writes here.
 
 app.zen_browser.zen
+dev.zed.Zed
+com.github.hluk.copyq
 eu.betterbird.Betterbird
 net.audiorelay.AudioRelay
