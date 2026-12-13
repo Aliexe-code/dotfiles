@@ -115,15 +115,17 @@ end, { desc = 'Terminal: toggle float' })
 vim.keymap.set('n', '<leader>ts', toggle_horiz, { desc = 'Terminal: toggle horizontal' })
 vim.keymap.set('n', '<leader>tv', toggle_vert, { desc = 'Terminal: toggle vertical' })
 
--- Easy leave terminal → normal mode (then use Ctrl-hjkl / Space+e)
+-- Easy leave terminal → normal mode (then use Space+w+hjkl / Space+e)
 vim.keymap.set('t', '<Esc>', [[<C-\><C-n>]], { desc = 'Terminal: normal mode' })
 vim.keymap.set('t', 'jk', [[<C-\><C-n>]], { desc = 'Terminal: normal mode' })
 
--- Switch windows from terminal mode (back to editor / explorer)
-vim.keymap.set('t', '<C-h>', [[<C-\><C-n><C-w>h]], { desc = 'Window left' })
-vim.keymap.set('t', '<C-j>', [[<C-\><C-n><C-w>j]], { desc = 'Window down' })
-vim.keymap.set('t', '<C-k>', [[<C-\><C-n><C-w>k]], { desc = 'Window up' })
-vim.keymap.set('t', '<C-l>', [[<C-\><C-n><C-w>l]], { desc = 'Window right' })
+-- Switch windows from terminal mode (back to editor / explorer).
+-- Ctrl/Alt-hjkl never reach Neovim inside Zellij (Ctrl+h = move mode,
+-- Alt-hjkl = pane focus), so use the <leader> maps in Buffers & windows below.
+vim.keymap.set('t', '<leader>wh', [[<C-\><C-n><C-w>h]], { desc = 'Window left' })
+vim.keymap.set('t', '<leader>wj', [[<C-\><C-n><C-w>j]], { desc = 'Window down' })
+vim.keymap.set('t', '<leader>wk', [[<C-\><C-n><C-w>k]], { desc = 'Window up' })
+vim.keymap.set('t', '<leader>wl', [[<C-\><C-n><C-w>l]], { desc = 'Window right' })
 
 -- From normal mode: jump back into a terminal buffer if visible
 vim.keymap.set('n', '<leader>tf', function()
@@ -227,6 +229,37 @@ vim.keymap.set('n', '<leader>wv', '<Cmd>vsplit<CR>', { desc = 'Window: vertical 
 vim.keymap.set('n', '<leader>ws', '<Cmd>split<CR>', { desc = 'Window: horizontal split' })
 vim.keymap.set('n', '<leader>wd', '<Cmd>close<CR>', { desc = 'Window: close' })
 vim.keymap.set('n', '<leader>wo', '<Cmd>only<CR>', { desc = 'Window: only' })
+-- Window focus without Ctrl/Alt/Super: Zellij owns Ctrl-hjkl (Ctrl+h = move
+-- mode) and Alt-hjkl (pane focus), i3 owns Super-hjkl ($mod). So use Space
+-- plus one more key. <leader>h alone stays Git hunks, hence left is the arrow.
+-- Bounce between two splits (the common case) with a single toggle:
+vim.keymap.set('n', '<leader><Tab>', '<C-w>p', { desc = 'Window: other window' })
+vim.keymap.set('t', '<leader><Tab>', [[<C-\><C-n><C-w>p]], { desc = 'Window: other window' })
+-- Directional: arrows, plus home-row j/k/l for down/up/right.
+vim.keymap.set({ 'n', 'v' }, '<leader><Left>', '<C-w>h', { desc = 'Window: focus left' })
+vim.keymap.set({ 'n', 'v' }, '<leader><Down>', '<C-w>j', { desc = 'Window: focus down' })
+vim.keymap.set({ 'n', 'v' }, '<leader><Up>', '<C-w>k', { desc = 'Window: focus up' })
+vim.keymap.set({ 'n', 'v' }, '<leader><Right>', '<C-w>l', { desc = 'Window: focus right' })
+vim.keymap.set('n', '<leader>j', '<C-w>j', { desc = 'Window: focus down' })
+vim.keymap.set('n', '<leader>k', '<C-w>k', { desc = 'Window: focus up' })
+vim.keymap.set('n', '<leader>l', '<C-w>l', { desc = 'Window: focus right' })
+vim.keymap.set('t', '<leader><Left>', [[<C-\><C-n><C-w>h]], { desc = 'Window left' })
+vim.keymap.set('t', '<leader><Down>', [[<C-\><C-n><C-w>j]], { desc = 'Window down' })
+vim.keymap.set('t', '<leader><Up>', [[<C-\><C-n><C-w>k]], { desc = 'Window up' })
+vim.keymap.set('t', '<leader><Right>', [[<C-\><C-n><C-w>l]], { desc = 'Window right' })
+-- Jump by visual number: <leader>1 = leftmost/topmost, 2 = next, etc.
+for i = 1, 4 do
+  vim.keymap.set({ 'n', 'v' }, '<leader>' .. i, '<Cmd>' .. i .. 'wincmd w<CR>', { desc = 'Window: go to window ' .. i })
+  vim.keymap.set('t', '<leader>' .. i, [[<C-\><C-n><Cmd>]] .. i .. [[wincmd w<CR>]], { desc = 'Window: go to window ' .. i })
+end
+-- Create splits (splitright/splitbelow are already on in init.lua).
+vim.keymap.set('n', '<leader>=', '<Cmd>vsplit<CR>', { desc = 'Window: vertical split' })
+vim.keymap.set('n', '<leader>-', '<Cmd>split<CR>', { desc = 'Window: horizontal split' })
+-- Legacy three-key forms kept as fallback (<leader>w+h/j/k/l).
+vim.keymap.set('n', '<leader>wh', '<C-w>h', { desc = 'Window: focus left' })
+vim.keymap.set('n', '<leader>wj', '<C-w>j', { desc = 'Window: focus down' })
+vim.keymap.set('n', '<leader>wk', '<C-w>k', { desc = 'Window: focus up' })
+vim.keymap.set('n', '<leader>wl', '<C-w>l', { desc = 'Window: focus right' })
 
 -- Save / quit helpers
 vim.keymap.set('n', '<leader>s', '<Cmd>w<CR>', { desc = 'Save file' })
@@ -272,6 +305,9 @@ vim.schedule(function()
     { '<leader>b', group = '[B]uffer' },
     { '<leader>c', group = '[C]ode' },
     { '<leader>w', group = '[W]indow / Write' },
+    { '<leader><Tab>', desc = 'Window: other window' },
+    { '<leader>=', desc = 'Window: vertical split' },
+    { '<leader>-', desc = 'Window: horizontal split' },
     { '<leader>`', desc = 'Terminal float' },
     { '<leader><leader>', desc = 'Buffers' },
   }

@@ -38,4 +38,4 @@ vim.keymap.set('n', '<C-S-h>', '<Cmd>BufferLineMovePrev<CR>', { desc = 'Move buf
 vim.keymap.set('n', '<C-S-l>', '<Cmd>BufferLineMoveNext<CR>', { desc = 'Move buffer right' })
 vim.keymap.set('n', '<leader>bc', '<Cmd>BufferLinePickClose<CR>', { desc = 'Close buffer' })
 vim.keymap.set('n', '<leader>ba', '<Cmd>BufferLinePick<CR>', { desc = 'Pick buffer to close' })
-vim.keymap.set({ 'n', 'v' }, '<leader>1', '<C-\\><C-n><Cmd>1wincmd w<CR>', { desc = 'Go to window 1' })
+-- Window-number jumps (<leader>1-4) live in workflow.lua (Buffers & windows).
