@@ -1,0 +1,14 @@
+{
+  "defaultModelSelection": {
+    "instanceId": "claudeAgent",
+    "model": "claude-opus-5-5",
+    "options": [{ "id": "effort", "value": "high" }]
+  },
+  "workflowsEnabled": true,
+  "providerInstances": {
+    "pi": { "driver": "pi", "enabled": false, "usageAccess": "allowed" },
+    "opencode": { "driver": "opencode", "enabled": true, "usageAccess": "allowed" },
+    "claudeAgent": { "driver": "claudeAgent", "usageAccess": "allowed" },
+    "codex": { "driver": "codex", "enabled": true, "usageAccess": "allowed" }
+  }
+}

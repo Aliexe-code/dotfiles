@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "review",
+  "type": "object",
+  "required": ["taskId", "verdict", "reviewedCommit", "findings"],
+  "properties": {
+    "taskId": { "type": "string" },
+    "verdict": { "enum": ["approve", "changes"] },
+    "reviewedCommit": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "file", "issue"],
+        "properties": {
+          "severity": { "enum": ["blocker", "major", "minor"] },
+          "file": { "type": "string" },
+          "line": { "type": "integer" },
+          "issue": { "type": "string" },
+          "fix": { "type": "string" }
+        }
+      }
+    },
+    "outsideOwns": { "type": "array", "items": { "type": "string" }, "description": "Changed files not in the task's owns." }
+  }
+}

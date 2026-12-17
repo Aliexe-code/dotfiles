@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# $browser in i3: LibreWolf from the distro/repo package, else its flatpak.
+if command -v librewolf >/dev/null; then exec librewolf "$@"; fi
+exec flatpak run io.gitlab.librewolf-community "$@"

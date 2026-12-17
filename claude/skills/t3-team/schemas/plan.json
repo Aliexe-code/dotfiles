@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "plan",
+  "type": "object",
+  "required": ["goal", "baseBranch", "checks", "tasks"],
+  "properties": {
+    "goal": { "type": "string" },
+    "baseBranch": { "type": "string", "description": "Integration branch (the orchestrator's worktree branch)." },
+    "checks": { "type": "array", "items": { "type": "string" }, "description": "Full check commands for the project." },
+    "hotFiles": { "type": "array", "items": { "type": "string" }, "description": "Files only the orchestrator edits." },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "wave", "route", "owns", "acceptance"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "title": { "type": "string" },
+          "wave": { "type": "integer", "minimum": 1 },
+          "deps": { "type": "array", "items": { "type": "string" } },
+          "route": { "enum": ["mechanical", "implementer", "self"] },
+          "owns": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "reads": { "type": "array", "items": { "type": "string" } },
+          "contracts": { "type": "array", "items": { "type": "string" } },
+          "acceptance": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "checks": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

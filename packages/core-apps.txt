@@ -42,7 +42,6 @@ brightnessctl
 # Terminal & shell — ghostty is $term in i3 and hosts btop (from the scottames/ghostty COPR, see notes below)
 ghostty
 zsh
-tmux
 zoxide
 atuin
 
@@ -78,7 +77,8 @@ imv
 gnome-calculator
 xdg-user-dirs
 
-# Browsers and PDF
+# Browsers and PDF (librewolf: repo.librewolf.net on dnf/zypper, flatpak elsewhere)
+librewolf
 okular
 torbrowser-launcher
 discord

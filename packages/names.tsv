@@ -1,0 +1,17 @@
+# Fedora name -> package name per distro. Tab-separated; "-" = no package, skip.
+# Only names that differ (or do not exist) on some distro need a row; any name
+# without a row is the same everywhere. Columns: fedora apt pacman zypper
+xorg-x11-server-Xorg	xserver-xorg	xorg-server	xorg-x11-server
+xrandr	x11-xserver-utils	xorg-xrandr	xrandr
+xset	x11-xserver-utils	xorg-xset	xset
+setxkbmap	x11-xkb-utils	xorg-setxkbmap	setxkbmap
+lightdm-gtk	lightdm-gtk-greeter	lightdm-gtk-greeter	lightdm-gtk-greeter
+i3	i3	i3-wm	i3
+xfce-polkit	policykit-1-gnome	polkit-gnome	xfce-polkit
+ghostty	-	ghostty	-
+codium	codium	-	codium
+gh	gh	github-cli	gh
+fd-find	fd-find	fd	fd
+discord	-	discord	-
+atuin	-	atuin	atuin
+librewolf	-	-	librewolf

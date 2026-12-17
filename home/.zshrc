@@ -18,6 +18,11 @@ plugins=(
 
 source "$ZSH/oh-my-zsh.sh"
 
+# Short window/tab titles (zellij tabs show these): folder name when idle,
+# the running command otherwise. Set after oh-my-zsh, which overwrites them.
+ZSH_THEME_TERM_TITLE_IDLE="%1~"
+ZSH_THEME_TERM_TAB_TITLE_IDLE="%1~"
+
 # Case-insensitive completion: `cd desktop<Tab>` matches `Desktop`
 autoload -Uz compinit && compinit
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
@@ -178,7 +183,16 @@ alias cheats='cat ~/docs/system-guide/README.md'
 export PATH=/home/ali/.kilo/bin:$PATH
 
 
-# alias z=zellij  (removed: z is now zoxide)
+# --- zellij (zj*, because z is zoxide) ---
+alias zj='zellij'                                  # new session
+alias zjl='zellij list-sessions'                   # list sessions
+alias zja='zellij attach'                          # attach: zja <name>
+alias zjn='zellij -s'                              # named session: zjn work
+alias zjc='zellij -l compact'                      # minimal UI (no help bar)
+alias zjk='zellij kill-session'                    # kill one: zjk <name>
+alias zjka='zellij kill-all-sessions -y'           # kill all
+alias zjr='zellij delete-all-sessions -y'          # clear dead/resurrectable sessions
+zjo() { zellij attach -c "${1:-main}"; }           # attach or create: zjo [name]
 
 # opencode
 export PATH=/home/ali/.opencode/bin:$PATH
@@ -229,4 +243,5 @@ export DOCKER_HOST="unix://${XDG_RUNTIME_DIR}/podman/podman.sock"  # lets lazydo
 command -v zoxide >/dev/null && eval "$(zoxide init zsh)"           # z <dir>, zi = fuzzy pick
 command -v atuin  >/dev/null && eval "$(atuin init zsh --disable-up-arrow)"  # Ctrl+R history search
 alias lzd='lazydocker'
-alias zed='flatpak run dev.zed.Zed'
+export GRADLE_USER_HOME=/mnt/data/cache/gradle
+export GOMODCACHE=/mnt/data/cache/go-mod

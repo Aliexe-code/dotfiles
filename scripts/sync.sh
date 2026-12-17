@@ -142,6 +142,40 @@ for file in "${LINK_HOME[@]}"; do
   ok "captured ~/$file"
 done
 
+# LINK_PATHS / LINK_EACH: normally already symlinks into the repo. Anything that
+# is a real file or dir instead (an app replaced the link) gets captured back.
+capture_link() {
+  local src="$1" dst="$2" label="$3"
+  if [ ! -e "$src" ]; then
+    note "skipping $label: not present"
+    return 0
+  fi
+  if already_linked "$src" "$dst"; then
+    ok "$label: repo copy is already live, nothing to capture"
+    return 0
+  fi
+  require_under_home "$src"
+  guard "$src" "$label"
+  if [ -d "$src" ]; then
+    [ "$DRY_RUN" -eq 1 ] || mkdir -p "$dst"
+    rsync "${RSYNC_FLAGS[@]}" --delete "${RSYNC_EXCLUDES[@]}" "$src/" "$dst/"
+  else
+    do_cp "$src" "$dst"
+  fi
+  ok "captured $label (run deploy.sh to turn it back into a link)"
+}
+
+for entry in "${LINK_PATHS[@]}"; do
+  capture_link "$HOME/${entry#*:}" "$REPO/${entry%%:*}" "~/${entry#*:}"
+done
+for entry in "${LINK_EACH[@]}"; do
+  for d in "$REPO/${entry%%:*}"/*/; do
+    [ -d "$d" ] || continue
+    name="$(basename "$d")"
+    capture_link "$HOME/${entry#*:}/$name" "$REPO/${entry%%:*}/$name" "~/${entry#*:}/$name"
+  done
+done
+
 echo
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "Dry run complete. Re-run without --dry-run to write, then review with:"

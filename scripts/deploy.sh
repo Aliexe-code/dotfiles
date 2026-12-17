@@ -139,6 +139,29 @@ for name in "${LINK_HOME[@]}"; do
   link_path "$item" "$HOME/$name" "~/$name"
 done
 
+for entry in "${LINK_PATHS[@]}"; do
+  rel="${entry%%:*}"
+  dest="$HOME/${entry#*:}"
+  item="$DOTFILES_DIR/$rel"
+  if [ ! -e "$item" ]; then
+    echo "    ${YELLOW}!${NC} $rel missing from the repo; skipping"
+    continue
+  fi
+  do_it mkdir -p "$(dirname "$dest")"
+  link_path "$item" "$dest" "~/${entry#*:}"
+done
+
+for entry in "${LINK_EACH[@]}"; do
+  srcdir="$DOTFILES_DIR/${entry%%:*}"
+  destdir="$HOME/${entry#*:}"
+  do_it mkdir -p "$destdir"
+  for item in "$srcdir"/*/; do
+    [ -d "$item" ] || continue
+    item="${item%/}"
+    link_path "$item" "$destdir/$(basename "$item")" "~/${entry#*:}/$(basename "$item")"
+  done
+done
+
 for item in "$DOTFILES_DIR/home"/.* "$DOTFILES_DIR/home"/*; do
   [ -e "$item" ] || continue
   name="$(basename "$item")"
@@ -151,6 +174,7 @@ if [ "$DRY_RUN" -eq 0 ]; then
   chmod +x "$DOTFILES_DIR/.config/polybar/scripts"/*.sh 2>/dev/null || true
   chmod +x "$DOTFILES_DIR/.config/polybar/launch.sh" 2>/dev/null || true
   chmod +x "$DOTFILES_DIR/scripts"/*.sh 2>/dev/null || true
+  chmod +x "$DOTFILES_DIR/bin"/* "$DOTFILES_DIR/claude/hooks"/*.sh "$DOTFILES_DIR/freebench"/*.sh 2>/dev/null || true
 fi
 
 echo "==> Deploy complete!"

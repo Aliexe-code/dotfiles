@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "qa-report",
+  "type": "object",
+  "required": ["taskId", "verdict", "testedCommit", "checks", "failures"],
+  "properties": {
+    "taskId": { "type": "string" },
+    "verdict": { "enum": ["pass", "fail", "blocked"] },
+    "testedCommit": { "type": "string" },
+    "testsCommit": { "type": "string", "description": "Commit with the tests QA added, if any." },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cmd", "ok"],
+        "properties": { "cmd": { "type": "string" }, "ok": { "type": "boolean" }, "note": { "type": "string" } }
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["criterion", "evidence"],
+        "properties": { "criterion": { "type": "string" }, "evidence": { "type": "string" }, "repro": { "type": "string" } }
+      }
+    },
+    "flaky": { "type": "array", "items": { "type": "string" } }
+  }
+}

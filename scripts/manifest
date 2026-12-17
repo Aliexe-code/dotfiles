@@ -5,13 +5,13 @@
 
 # Symlinked whole: the repo directory IS the live config, so edits are tracked
 # automatically and there is no copy to keep in sync.
-LINK_APPS=(i3 polybar picom rofi dunst ghostty fontconfig gtk-3.0 xsettingsd lazygit zellij nvim)
+LINK_APPS=(i3 polybar picom rofi dunst ghostty fontconfig gtk-3.0 xsettingsd lazygit zellij nvim atuin wireplumber)
 
 # Copied, single named file: these tools rewrite their own config directory
-# (btop rewrites btop.conf on exit; opencode/kilo drop node_modules, service.json
+# (btop rewrites btop.conf on exit; opencode drops node_modules, service.json
 # and package-lock.json next to the file we care about). Symlinking would put
 # generated junk into `git status`.
-COPY_APPS=("flameshot:flameshot.ini" "btop:btop.conf" "opencode:opencode.jsonc" "kilo:kilo.jsonc")
+COPY_APPS=("flameshot:flameshot.ini" "btop:btop.conf" "opencode:opencode.jsonc")
 
 # Copied single files that live directly in ~/.config.
 # mimeapps.list and spectaclerc are rewritten by xdg tools / Spectacle itself.
@@ -19,6 +19,24 @@ COPY_FILES=(mimeapps.list xdg-terminals.list spectaclerc)
 
 # Symlinked from repo/home/ into ~.
 LINK_HOME=(.zshrc .zshenv .gitconfig)
+
+# Symlinked anywhere under ~: "repo/path:home/path". The T3 Code + Claude Code
+# delegation setup lives here (see t3/ and claude/); machine-specific settings
+# for those tools are merged in by scripts/ai-setup.sh instead, because the
+# apps rewrite their own settings files.
+LINK_PATHS=(
+  "t3/t3.zsh:.oh-my-zsh/custom/t3.zsh"
+  "t3/workflows/team.ts:.t3/workflows/team.ts"
+  "claude/CLAUDE.md:.claude/CLAUDE.md"
+  "claude/hooks/load-progress.sh:.claude/hooks/load-progress.sh"
+  "freebench:.local/share/freebench"
+  "bin/menu:.local/bin/menu"
+  "bin/browser:.local/bin/browser"
+)
+
+# Every child of the repo dir is symlinked into the home dir: "repo/dir:home/dir".
+# Lets ~/.claude/skills keep skills from elsewhere (synced/, other repos) beside ours.
+LINK_EACH=("claude/skills:.claude/skills")
 
 # Kept in the repo but never deployed: documentation/fragments read by scripts.
 # .config/spectacle/ is referenced by restore-screenshot-keys.sh as $DOTFILES_DIR,

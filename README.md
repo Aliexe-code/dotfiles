@@ -2,7 +2,7 @@
 
 Reproducible configuration for **Fedora 44 (i3 spin)**: the **[i3](https://i3wm.org/)** tiling window manager on **X11**, **Polybar**, **Rofi**, **Dunst**, **Picom**, the **zsh** shell, and **Ghostty** (terminal and `btop` host).
 
-> Reinstalling? Jump to [Quick Start](#-quick-start-on-a-fresh-fedora-install).
+> Reinstalling? Jump to [Quick Start](#-quick-start-on-a-fresh-install).
 
 This repo is the **only** place these configs exist. Most of `~/.config` is symlinked into it, so an edit you make in your session is an edit to the repo.
 
@@ -21,12 +21,12 @@ This repo is the **only** place these configs exist. Most of `~/.config` is syml
 | **Display Manager** | LightDM (`lightdm-gtk` greeter) |
 | **Shell** | zsh + oh-my-zsh (`robbyrussell`; autosuggestions, syntax-highlighting) |
 | **Terminal** | [Ghostty](https://ghostty.org/) (`$term`) |
-| **Editor** | [Zed](https://zed.dev/) (flatpak, `$editor`), [Neovim](https://neovim.io/) (`$EDITOR`), VSCodium for extensions |
-| **Terminal Workspace** | tmux |
+| **Editor** | [Neovim](https://neovim.io/) (`$editor` = `ghostty -e nvim`, and `$EDITOR`), VSCodium for extensions |
+| **Terminal Workspace** | [zellij](https://zellij.dev/) (`zj*` aliases) |
 | **Shell tools** | zoxide (`z`), atuin (`Ctrl+R`), git-delta, lazygit (`lg`), lazydocker (`lzd`) |
 | **Clipboard** | [CopyQ](https://hluk.github.io/CopyQ/) (flatpak, `Mod+Shift+v`) |
-| **Coding Agents** | opencode, kilo |
-| **Browsers** | Zen (`$browser`) + LibreWolf |
+| **Coding Agents** | [T3 Code](https://t3.codes) as orchestrator over Claude Code, OpenCode and Codex (see [AI setup](#-ai-coding-setup-t3-code--claude-code)) |
+| **Browsers** | LibreWolf (`$browser`, via `bin/browser`) |
 | **Screenshots** | [Flameshot](https://flameshot.org/) |
 | **Wallpaper / Lock** | `feh` / `xsecurelock` (`Mod+l`); the power menu locks with `i3lock` |
 | **File Manager** | Nemo (Thunar also present from the spin) |
@@ -35,7 +35,9 @@ This repo is the **only** place these configs exist. Most of `~/.config` is syml
 
 ---
 
-## ⚡ Quick Start on a Fresh Fedora Install
+## ⚡ Quick Start on a Fresh Install
+
+Supported: **Fedora** (dnf), **Debian/Ubuntu** (apt), **Arch** (pacman), **openSUSE** (zypper). The package manager is detected from `/etc/os-release`.
 
 ```bash
 git clone https://github.com/Aliexe-code/dotfiles.git ~/.config/dotfiles
@@ -47,18 +49,22 @@ cd ~/.config/dotfiles
 Steps, each idempotent and individually runnable (`--only fonts`):
 
 1. `i3check` — reports whether i3/lightdm are as expected; reminds you about browsers.
-2. `repos` — installs `packages/third-party/vscodium.repo` if it is not already enabled.
-3. `packages` — `dnf install` of [`packages/core-apps.txt`](packages/core-apps.txt). A name that doesn't resolve becomes a warning, not a failed run.
-4. `flatpak` — Flathub + [`packages/flatpak.txt`](packages/flatpak.txt) (Zen, AudioRelay).
-5. `fonts` — JetBrainsMono Nerd Font via [`scripts/install-fonts.sh`](scripts/install-fonts.sh).
-6. `zsh` — sets the login shell, using whichever zsh path `/etc/shells` lists.
-7. `ohmyzsh` — clones oh-my-zsh plus the two plugins `home/.zshrc` expects.
-8. `deploy` — [`scripts/deploy.sh`](scripts/deploy.sh) links/copies configs into place.
+2. `repos` — VSCodium repo (`.repo` file on dnf/zypper, apt source + key on apt; AUR-only on Arch) and ghostty (Fedora COPR `scottames/ghostty`, Arch `extra`; no package on Debian/openSUSE, so it warns).
+3. `packages` — installs [`packages/core-apps.txt`](packages/core-apps.txt) (Fedora names) through [`packages/names.tsv`](packages/names.tsv), which maps them to apt/pacman/zypper names (`-` = skip). A name that doesn't resolve becomes a warning, not a failed run.
+4. `flatpak` — Flathub + [`packages/flatpak.txt`](packages/flatpak.txt) (CopyQ, Betterbird).
+5. `tools` — no sudo, into `~/.local`: zellij and lazygit from their GitHub release tarballs, neovim into `~/.local/opt/nvim` (symlinked in `~/.local/bin`) only if the system one is missing or older than 0.12 (the config uses `vim.pack`). x86_64 and aarch64.
+6. `fonts` — JetBrainsMono Nerd Font via [`scripts/install-fonts.sh`](scripts/install-fonts.sh).
+7. `zsh` — sets the login shell, using whichever zsh path `/etc/shells` lists.
+8. `ohmyzsh` — clones oh-my-zsh plus the two plugins `home/.zshrc` expects.
+9. `deploy` — [`scripts/deploy.sh`](scripts/deploy.sh) links/copies configs into place.
+10. `ai` — runs `scripts/ai-setup.sh` if present, otherwise prints a note.
 
-> ⚠️ **The Nerd Font is not optional, and `dnf` cannot provide it.** Fedora's
+i3 finds distro-specific helper daemons (polkit agent, xapp tray bridge, xdg-desktop-portal) through `.config/i3/scripts/run-first.sh`, which tries the Fedora, Debian and Arch paths in turn.
+
+> ⚠️ **The Nerd Font is not optional, and the package manager cannot provide it.** Fedora's
 > `jetbrains-mono-fonts` package has no Nerd glyphs. Polybar (`config.ini`
 > `font-0`/`font-1`), Rofi, `ghostty` config and `xsettingsd.conf` all name
-> "JetBrainsMono Nerd Font", so without step 5 the bar renders tofu boxes.
+> "JetBrainsMono Nerd Font", so without the `fonts` step the bar renders tofu boxes.
 > `install-fonts.sh` downloads the ~130MB upstream zip, keeps the 8 faces
 > actually referenced, and **fails loudly** if fontconfig still falls back.
 
@@ -68,7 +74,7 @@ Log out and back in at LightDM to start the i3 session.
 
 ## 🌐 Browsers: intentionally untracked
 
-LibreWolf keeps a 276M profile at `~/.config/librewolf`, Zen a 526M one at `~/.var/app/app.zen_browser.zen`. Both hold cookies, history, session data and saved passwords, so **this repo commits none of it** — `.gitignore` blocks the file shapes and `scripts/manifest` denies the directories.
+LibreWolf keeps a 276M profile at `~/.config/librewolf`. It holds cookies, history, session data and saved passwords, so **this repo commits none of it** — `.gitignore` blocks the file shapes and `scripts/manifest` denies the directories.
 
 After provisioning a new machine: sign in again, or use each browser's own sync. Bookmarks, extensions and preferences will not come from here.
 
@@ -84,7 +90,7 @@ After provisioning a new machine: sign in again, or use each browser's own sync.
 | `Mod + b` | Browser (`$browser` = zen) |
 | `Mod + m` | Email (`$mail` = betterbird) |
 | `Mod + Shift + b` | Tor Browser |
-| `Mod + e` | Editor (Zed) |
+| `Mod + e` | Editor (Neovim in ghostty) |
 | `Mod + Shift + v` | Clipboard history (CopyQ) |
 | `Mod + Ctrl + g` | `nvtop` (GPU) |
 | `Mod + Shift + n` | File manager (`nemo`) |
@@ -164,7 +170,6 @@ After provisioning a new machine: sign in again, or use each browser's own sync.
 │   ├── gtk-3.0/        # GTK theme & dark mode
 │   ├── btop/           # Resource monitor (copy-managed)
 │   ├── opencode/       # opencode.jsonc only (copy-managed)
-│   ├── kilo/           # kilo.jsonc only (copy-managed)
 │   ├── lazygit/        # empty placeholder; still on defaults
 │   ├── spectacle/      # KDE shortcut snippet — reference only, never deployed
 │   ├── spectaclerc     # Screenshot settings (copy-managed)
@@ -196,7 +201,7 @@ After provisioning a new machine: sign in again, or use each browser's own sync.
 Two modes, defined in [`scripts/manifest`](scripts/manifest):
 
 - **link** (`i3`, `polybar`, `picom`, `rofi`, `dunst`, `ghostty`, `fontconfig`, `gtk-3.0`, `xsettingsd`, `nvim`, `lazygit`, `zellij`, plus `~/.zshrc`, `~/.zshenv`, `~/.gitconfig`) — the repo file *is* the live file, so edits are tracked instantly.
-- **copy** (`flameshot`, `btop`, `opencode`, `kilo`, `mimeapps.list`, `xdg-terminals.list`, `spectaclerc`) — these rewrite their own config directory (opencode drops `node_modules/` and `service.json` beside its jsonc; btop rewrites `btop.conf` on exit). Symlinking them would fill `git status` with generated junk, so they are copied out and captured back on demand.
+- **copy** (`flameshot`, `btop`, `opencode`, `mimeapps.list`, `xdg-terminals.list`, `spectaclerc`) — these rewrite their own config directory (opencode drops `node_modules/` and `service.json` beside its jsonc; btop rewrites `btop.conf` on exit). Symlinking them would fill `git status` with generated junk, so they are copied out and captured back on demand.
 
 Push everything from anywhere:
 
@@ -234,3 +239,26 @@ manifest is left alone with a warning rather than guessed at.
 (`go install github.com/jesseduffield/lazygit@latest`), and the V, Zig, bun and
 Node toolchains — each installed by its own upstream, and each left alone on
 purpose so this repo stays about configuration.
+
+---
+
+## 🤖 AI coding setup (T3 Code + Claude Code)
+
+`./scripts/provision.sh` runs this as its `ai` step; on its own: `./scripts/ai-setup.sh [--dry-run]`.
+
+| Piece | In the repo | On the machine |
+| :--- | :--- | :--- |
+| CLIs | installed by `ai-setup.sh` (official per-user installers) | `claude`, `opencode`, `codex`, `t3` |
+| T3 Code settings | `t3/settings.json` (merged, Opus 5.5 High default, workflows on) | `~/.t3/userdata/settings.json` |
+| T3 helpers (`t3ask`, `t3gui`, `t3flow`, …) | `t3/t3.zsh` | `~/.oh-my-zsh/custom/t3.zsh` |
+| Team workflow | `t3/workflows/team.ts` | `~/.t3/workflows/team.ts` |
+| T3 desktop app | downloaded + sha512-checked by `ai-setup.sh` | `~/Applications/T3-Code-x86_64.AppImage` |
+| Global rules | `claude/CLAUDE.md` | `~/.claude/CLAUDE.md` |
+| Skills (delegate-and-review, t3-team, tdd, …) | `claude/skills/` | `~/.claude/skills/<name>` |
+| Claude Code base settings | `claude/settings.base.json` (only fills in missing keys) | `~/.claude/settings.json` |
+| Free-model benchmark + scoreboard | `freebench/` | `~/.local/share/freebench` |
+
+Delegation is free-model first: Opus picks the best free OpenCode model for the task type from
+`claude/skills/t3-team/free-models.md` (built by `freebench/bench.sh`), then Haiku, then Sonnet,
+and reviews every result. After a fresh install, sign in once (`claude`, `opencode auth login`,
+`codex login`) and pair the desktop app with `t3 pair --base-dir ~/.t3`.

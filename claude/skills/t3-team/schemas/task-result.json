@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "task-result",
+  "type": "object",
+  "required": ["taskId", "status", "branch", "commit", "filesChanged", "checks"],
+  "properties": {
+    "taskId": { "type": "string" },
+    "status": { "enum": ["done", "blocked", "failed"] },
+    "branch": { "type": "string" },
+    "commit": { "type": "string", "description": "Full SHA of the last commit, or empty if none." },
+    "filesChanged": { "type": "array", "items": { "type": "string" } },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cmd", "ok"],
+        "properties": { "cmd": { "type": "string" }, "ok": { "type": "boolean" }, "note": { "type": "string" } }
+      }
+    },
+    "summary": { "type": "string" },
+    "blockers": { "type": "array", "items": { "type": "string" } },
+    "followUps": { "type": "array", "items": { "type": "string" } }
+  }
+}

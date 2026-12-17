@@ -20,10 +20,10 @@ smart_borders on
 # Variables
 # ---------------------------------------------------------------------
 set $term        ghostty
-set $browser     flatpak run app.zen_browser.zen
+set $browser     ~/.local/bin/browser
 set $mail        flatpak run eu.betterbird.Betterbird
-set $editor      flatpak run dev.zed.Zed
-set $menu        rofi -show drun
+set $editor      ghostty -e nvim
+set $menu        ~/.local/bin/menu
 set $fileman     nemo
 set $lock        "xsecurelock"
 
@@ -165,7 +165,7 @@ exec_always --no-startup-id "xrandr --auto"
 exec_always --no-startup-id "feh --bg-fill ~/.config/i3/wallpaper.png"
 exec_always --no-startup-id "picom --config ~/.config/picom/picom.conf"
 exec_always --no-startup-id "dunst"
-exec_always --no-startup-id "/usr/libexec/xfce-polkit"
+exec_always --no-startup-id "~/.config/i3/scripts/run-first.sh /usr/libexec/xfce-polkit /usr/lib/xfce-polkit/xfce-polkit /usr/lib/x86_64-linux-gnu/xfce-polkit/xfce-polkit /usr/lib/aarch64-linux-gnu/xfce-polkit/xfce-polkit /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1"
 
 # volume OSD pipe
 
@@ -176,7 +176,7 @@ exec_always --no-startup-id "setxkbmap -layout us,eg -variant ,basic -option 'gr
 # Floating window rules
 # ---------------------------------------------------------------------
 for_window [class="^.*"] border pixel 2
-for_window [class="zen"] border none
+for_window [class="librewolf"] border none
 for_window [class="firefox"]   border none
 for_window [class="mpv"]       floating enable
 for_window [class="imv"]       floating enable
@@ -221,6 +221,8 @@ client.background       $bg
 # Bar: launch polybar
 # ---------------------------------------------------------------------
 exec_always --no-startup-id ~/.config/polybar/launch.sh
+# SNI -> XEmbed bridge so apps like zellij/copyq show tray icons in polybar
+exec --no-startup-id "gsettings set org.x.apps.statusicon status-notifier-enabled-desktops \"['MATE','Cinnamon','X-Cinnamon','i3']\" ; ~/.config/i3/scripts/run-first.sh /usr/libexec/xapps/xapp-sn-watcher /usr/lib/x86_64-linux-gnu/xapps/xapp-sn-watcher /usr/lib/aarch64-linux-gnu/xapps/xapp-sn-watcher /usr/lib/xapps/xapp-sn-watcher"
 
 # open a terminal on first workspace at startup ($term is xfce4-terminal)
 exec --no-startup-id "i3-msg 'workspace number 1; exec $term'"
@@ -232,7 +234,7 @@ bindsym $mod+Shift+b exec torbrowser-launcher
 # Mod+Shift+a (AudioRelay) has no Linux build - left unbound
 
 exec --no-startup-id xsettingsd
-exec --no-startup-id /usr/libexec/xdg-desktop-portal
+exec --no-startup-id ~/.config/i3/scripts/run-first.sh /usr/libexec/xdg-desktop-portal /usr/lib/x86_64-linux-gnu/xdg-desktop-portal /usr/lib/aarch64-linux-gnu/xdg-desktop-portal /usr/lib/xdg-desktop-portal
 
 # --- 2026-12-05 app cleanup ---
 exec --no-startup-id flatpak run com.github.hluk.copyq --start-server

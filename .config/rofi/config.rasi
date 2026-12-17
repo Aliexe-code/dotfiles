@@ -1,1 +1,7 @@
 @import "/usr/share/rofi/themes/solarized_alternate.rasi"
+
+configuration {
+    /* rofi 2.0 enables no modes by default:
+       without this, `rofi -show drun` opens an EMPTY list. */
+    modes: "window,drun,run,ssh";
+}

@@ -3,7 +3,16 @@
   "skills": [
     "~/.agents/skills"
   ],
-  "permissions": [
-    { "action": "skill", "resource": "*", "effect": "allow" }
-  ]
+  "permission": {
+    "edit": "allow",
+    "bash": "allow",
+    "webfetch": "allow",
+    "external_directory": "allow",
+    "doom_loop": "allow",
+    "skill": {
+      "*": "deny",
+      "tdd": "allow",
+      "diagnosing-bugs": "allow"
+    }
+  }
 }

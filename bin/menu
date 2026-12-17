@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Super+D menu launcher.
+# rofi takes a pidfile lock: if a previous rofi ever hangs (e.g. a crashed Wine
+# game leaves a keyboard grab behind), every later launch dies silently.
+# This makes the key a toggle and a self-heal.
+set -uo pipefail
+
+if pgrep -x rofi >/dev/null 2>&1; then
+    pkill -x rofi 2>/dev/null   # already open (or hung) -> close it
+    exit 0
+fi
+
+exec rofi -show drun "$@"

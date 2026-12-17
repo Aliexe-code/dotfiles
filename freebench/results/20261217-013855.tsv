@@ -1,0 +1,45 @@
+model	task	score	seconds	note
+opencode/deepseek-v4.1-flash-free	bugfix	1	11	ok
+opencode/hy4-flash-free	bugfix	1	25	ok
+opencode/flint-v1.1-free	bugfix	1	30	ok
+opencode/big-pickle	bugfix	1	39	ok
+opencode/deepseek-v4.1-flash-free	tests	1.0	28	killed 3/3 mutants
+opencode/hy4-flash-free	tests	1.0	52	killed 3/3 mutants
+opencode/deepseek-v4.1-flash-free	implement	1	40	ok
+opencode/big-pickle	tests	1.0	44	killed 3/3 mutants
+opencode/deepseek-v4.1-flash-free	mechanical	1	13	ok
+opencode/flint-v1.1-free	tests	1.0	94	killed 3/3 mutants
+opencode/iceman-free	bugfix	1	47	ok
+opencode/hy4-flash-free	implement	1	65	ok
+opencode/hy4-flash-free	mechanical	1	27	ok
+opencode/mimo-v2.6-flash-free	bugfix	1	31	ok
+opencode/big-pickle	implement	1	128	ok
+opencode/iceman-free	tests	1.0	103	killed 3/3 mutants
+opencode/mimo-v2.6-flash-free	tests	1.0	44	killed 3/3 mutants
+opencode/big-pickle	mechanical	1	49	ok
+opencode/muse-ember-1.1-free	bugfix	1	12	ok
+opencode/muse-ember-1.1-free	tests	1.0	24	killed 3/3 mutants
+opencode/muse-ember-1.1-free	implement	1	34	ok
+opencode/muse-ember-1.1-free	mechanical	1	14	ok
+opencode/mimo-v2.6-flash-free	implement	1	137	ok
+opencode/nemotron-3.5-lightning-free	bugfix	1	40	ok
+opencode/mimo-v2.6-flash-free	mechanical	1	18	ok
+opencode/iceman-free	implement	1	167	ok
+opencode/flint-v1.1-free	implement	1	295	ok
+opencode/nemotron-3.5-lightning-free	tests	1.0	46	killed 3/3 mutants
+opencode/flint-v1.1-free	mechanical	1	16	ok
+opencode/iceman-free	mechanical	1	49	ok
+opencode/tidepool-alpha-free	bugfix	0	2	unavailable
+opencode/tidepool-alpha-free	tests	0.0	0	unavailable
+opencode/tidepool-alpha-free	implement	0	1	unavailable
+opencode/tidepool-alpha-free	mechanical	0	1	unavailable
+opencode/subq-savant-1.4-free	bugfix	1	38	ok
+opencode/subq-savant-1.4-free	tests	1.0	54	killed 3/3 mutants
+opencode/nemotron-3.5-lightning-free	implement	0	183	hidden tests fail
+opencode/nemotron-3.5-lightning-free	mechanical	1	25	ok
+opencode/subq-savant-1.4-free	implement	1	194	ok
+opencode/nemotron-3.5-super-vl-free	bugfix	1	335	ok
+opencode/subq-savant-1.4-free	mechanical	1	25	ok
+opencode/nemotron-3.5-super-vl-free	tests	1.0	26	killed 3/3 mutants
+opencode/nemotron-3.5-super-vl-free	implement	1	90	ok
+opencode/nemotron-3.5-super-vl-free	mechanical	1	16	ok
