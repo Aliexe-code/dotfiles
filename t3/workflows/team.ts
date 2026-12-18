@@ -24,19 +24,45 @@ const OPUS = claude("claude-opus-5-5", "high");
 const SONNET = claude("claude-sonnet-5-5", "medium");
 const SONNET_HIGH = claude("claude-sonnet-5-5", "high");
 const HAIKU = claude("claude-haiku-5-5", "medium");
+const codex = (effort: string): Model => ({
+  instanceId: "codex",
+  model: "gpt-6-luna",
+  options: [{ id: "reasoningEffort", value: effort }],
+});
 const FALLBACK_FREE = ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-free"];
 type FreePicks = { [k: string]: readonly string[] };
 
-// Free models first (best two for the task type from free-models.md), then Haiku, Sonnet, Opus.
-// Private repos skip the free models.
-const chainFor = (kind: string, priv: boolean, picks: FreePicks): Model[] => {
-  const frees = priv ? [] : (picks[kind]?.length ? picks[kind] : FALLBACK_FREE).slice(0, 2).map(free);
-  return [...frees, HAIKU, SONNET, OPUS];
+// Free models first (best two for the task type from free-models.md), then Codex, then Haiku
+// (mechanical only), Sonnet, Opus. Private repos skip the free models. Providers listed in
+// ~/.local/state/t3-routing/paused.tsv (usage limits) are skipped.
+const chainFor = (kind: string, priv: boolean, picks: FreePicks, paused: readonly string[]): Model[] => {
+  const frees =
+    priv || paused.includes("opencode-free")
+      ? []
+      : (picks[kind]?.length ? picks[kind] : FALLBACK_FREE).slice(0, 2).map(free);
+  const cx = paused.includes("codex") ? [] : [codex(kind === "mechanical" ? "low" : "medium")];
+  return [...frees, ...cx, ...(kind === "mechanical" ? [HAIKU] : []), SONNET, OPUS];
 };
 const kindOf = (route: string) => (route === "mechanical" ? "mechanical" : "implement");
-const implModel = (route: string, priv: boolean, attempt: number, picks: FreePicks): Model => {
-  const chain = chainFor(kindOf(route), priv, picks);
+const implModel = (route: string, priv: boolean, attempt: number, picks: FreePicks, paused: readonly string[]): Model => {
+  const chain = chainFor(kindOf(route), priv, picks, paused);
   return chain[Math.min(attempt, chain.length - 1)];
+};
+// The reviewer comes from a different model family than the implementer.
+const reviewerFor = (impl: Model, paused: readonly string[]): Model =>
+  impl.instanceId === "codex" || paused.includes("codex") ? SONNET_HIGH : codex("high");
+const PAUSED = join(homedir(), ".local/state/t3-routing/paused.tsv");
+const readPaused = (): string[] => {
+  try {
+    return readFileSync(PAUSED, "utf8")
+      .split("\n")
+      .slice(1)
+      .map((l) => l.split("\t"))
+      .filter(([prov, until]) => prov && until && (until.trim() === "manual" || Date.parse(until) > Date.now()))
+      .map(([prov]) => prov.trim());
+  } catch {
+    return [];
+  }
 };
 
 // ---------- schemas ----------
@@ -117,6 +143,7 @@ const Texts = Schema.Struct({
   routing: Schema.String,
   profiles: Schema.Record(Schema.String, Schema.String),
   free: Schema.Record(Schema.String, Schema.Array(Schema.String)),
+  paused: Schema.Array(Schema.String),
   board: Schema.String,
 });
 
@@ -158,6 +185,7 @@ workflow(
         } catch {}
         return {
           free,
+          paused: readPaused(),
           implementer: read("roles/implementer.md"),
           qa: read("roles/qa.md"),
           reviewer: read("roles/reviewer.md"),
@@ -234,7 +262,7 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
         const worker = (attempt: number) =>
           agent.try(`impl-${t.id}-${attempt}`, {
             project: p.project,
-            model: implModel(t.route, priv, attempt, texts.free),
+            model: implModel(t.route, priv, attempt, texts.free, texts.paused),
             title: `${t.id}: implement${attempt ? " (escalated)" : ""}`,
             workspace: { type: "worktree", baseRef: pl.baseBranch, startFromOrigin: false },
             timeout: "90 minutes",
@@ -244,11 +272,11 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
         // Up to 3 steps of the chain (free, free, Haiku on normal repos); Opus integrates and reviews.
         let attempt = 0;
         let impl = yield* worker(0);
-        let models = `impl ${implModel(t.route, priv, 0, texts.free).model}`;
+        let models = `impl ${implModel(t.route, priv, 0, texts.free, texts.paused).model}`;
         while ((impl.outcome === "failed" || impl.value.status !== "done") && attempt < 2) {
           attempt += 1;
           impl = yield* worker(attempt);
-          models += ` -> ${implModel(t.route, priv, attempt, texts.free).model}`;
+          models += ` -> ${implModel(t.route, priv, attempt, texts.free, texts.paused).model}`;
         }
         if (impl.outcome === "failed" || impl.value.status !== "done") {
           const why = impl.outcome === "failed" ? impl.reason : impl.value.notes;
@@ -268,7 +296,7 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
         const review = (commit: string) =>
           agent.try(`review-${t.id}`, {
             project: p.project,
-            model: SONNET_HIGH,
+            model: reviewerFor(implModel(t.route, priv, attempt, texts.free, texts.paused), texts.paused),
             title: `${t.id}: review`,
             workspace: { type: "worktree", baseRef: commit, startFromOrigin: false },
             timeout: "45 minutes",
@@ -288,14 +316,14 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
           const base = q.outcome === "done" ? q.value.commit : impl.value.commit;
           const fix = yield* agent.try(`fix-${t.id}`, {
             project: p.project,
-            model: implModel(t.route, priv, attempt + 1, texts.free),
+            model: implModel(t.route, priv, attempt + 1, texts.free, texts.paused),
             title: `${t.id}: fix`,
             workspace: { type: "worktree", baseRef: base, startFromOrigin: false },
             timeout: "90 minutes",
             returns: TaskResult,
             brief: `${texts.implementer}\n\nYour worktree starts at ${base} (the implementation plus QA tests). Fix these problems, keep the tests, commit:\n${list(problems)}\n\nRUN_DIR: ${texts.board}\nTask id: ${t.id}\n\n${body}`,
           });
-          models += `, fix ${implModel(t.route, priv, attempt + 1, texts.free).model}`;
+          models += `, fix ${implModel(t.route, priv, attempt + 1, texts.free, texts.paused).model}`;
           if (fix.outcome === "failed" || fix.value.status !== "done")
             return { id: t.id, state: "failed" as const, commit: "", models, notes: `fix failed: ${problems.join("; ")}` };
           q = yield* qa(1, fix.value.commit);
@@ -308,7 +336,7 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
           id: t.id,
           state: "ready" as const,
           commit: q.outcome === "done" ? q.value.commit : impl.value.commit,
-          models: `${models}, qa sonnet, review sonnet`,
+          models: `${models}, qa sonnet, review ${reviewerFor(implModel(t.route, priv, attempt, texts.free, texts.paused), texts.paused).model}`,
           notes: minor.join("; "),
         };
       });

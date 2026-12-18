@@ -1,15 +1,60 @@
 {
   "permissions": {
     "defaultMode": "bypassPermissions",
-    "deny": ["Bash(rm -rf *)"],
-    "ask": ["Bash(git push *)"]
+    "deny": [
+      "Bash(rm -rf *)"
+    ],
+    "ask": [
+      "Bash(git push *)"
+    ]
   },
-  "sandbox": { "enabled": false },
+  "sandbox": {
+    "enabled": false
+  },
   "skipDangerousModePermissionPrompt": true,
   "enableWorkflows": true,
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "~/.claude/hooks/load-progress.sh", "timeout": 5 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/load-progress.sh",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/load-handoff.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/context-budget.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/context-budget.sh",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

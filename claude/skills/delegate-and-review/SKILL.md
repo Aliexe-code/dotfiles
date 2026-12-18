@@ -1,6 +1,6 @@
 ---
 name: delegate-and-review
-description: Use automatically before doing any self-contained task a cheaper model can do - small code fixes (bugs with a known cause, lint/type errors, renames, tests, small refactors), OS and shell work (editing config/dotfiles, file searches and batch file operations, writing scripts, gathering system info), and general tasks (drafts, emails, summaries, explanations, rewrites, translations, reformatting). Hands the work to Haiku or Sonnet (inside T3 Code: to free OpenCode models, Haiku or Sonnet via delegate_task, in parallel for independent subtasks), then you review the real result and either correct it yourself or send it back once, whichever costs fewer tokens.
+description: Use automatically before doing any self-contained task a cheaper model can do - small code fixes (bugs with a known cause, lint/type errors, renames, tests, small refactors), OS and shell work (editing config/dotfiles, file searches and batch file operations, writing scripts, gathering system info), and general tasks (drafts, emails, summaries, explanations, rewrites, translations, reformatting). Hands the work to Haiku or Sonnet (inside T3 Code: to free OpenCode models, Codex, Haiku or Sonnet via delegate_task, in parallel for independent subtasks), then you review the real result and either correct it yourself or send it back once, whichever costs fewer tokens.
 ---
 
 # Delegate to a cheaper model, then review
@@ -50,7 +50,7 @@ Delegate when the goal is clear and the work is mostly execution:
 ## 2b. Inside T3 Code: route across providers with delegate_task
 
 If you have T3's `delegate_task` tool (you are running in a T3 Code thread), use it
-instead of the Agent tool, so the work can also go to free OpenCode models.
+instead of the Agent tool, so the work can also go to free OpenCode models and Codex.
 
 **In T3, delegate by default.** The user wants Opus to plan, route and review, and the
 cheaper models to do the hands-on work, including security-adjacent config such as CI
@@ -64,12 +64,14 @@ versions, SHAs or digests you looked up into the brief.
 - Pick the model with `~/.claude/skills/t3-team/routing.md`: classify the task (bugfix, tests,
   implement, mechanical, scout), then go **free model first**: the best free model for that
   type in `~/.claude/skills/t3-team/free-models.md` (benchmark scores), then the second-best
-  free model, then Haiku, then Sonnet, then do it yourself. On a failure follow routing.md's
+  free model, then Codex (`codex`, `gpt-6-luna`), then Haiku (mechanical work only), then Sonnet,
+  then do it yourself. First read `~/.local/state/t3-routing/paused.tsv` and skip providers that
+  are paused (usage limits); when a delegate hits a limit, record it there as routing.md says. On a failure follow routing.md's
   rule: a misunderstanding gets one guided retry on the same model (sharper brief + real error
   output); a capability failure, a second failure or a limit moves one step up; when your
-  guidance would be the fix itself, do it yourself. Private repos (under `~/work`) skip the free models. Record each free-model outcome
+  guidance would be the fix itself, do it yourself. Private repos (under `~/work`) skip the free models and start at Codex. Record each free-model outcome
   in `~/.local/share/freebench/live.tsv` as routing.md says.
-- **Review every result yourself**, free model or Claude model alike: read the real diff and run
+- **Review every result yourself**, free model, Codex or Claude model alike: read the real diff and run
   the checks before anything is accepted.
 - When a request splits into several small, independent tasks (different files),
   send each to its own delegate in parallel (`mode: "async"`), each with the model

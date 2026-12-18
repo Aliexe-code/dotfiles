@@ -39,7 +39,7 @@ When an implementer reports `done`:
 1. Check its `files_changed` against its `owns`. Edits outside `owns` → send it back with a new `delegate_task` (a fix task) or reject.
 2. Delegate QA (`role: "test"`, QA route) with the QA brief, the task JSON and the worker's branch and commit.
 3. When QA passes, delegate a review (`role: "review"`, reviewer route) with the reviewer brief. If the implementer was a free model, the reviewer route already uses a different model family. For risky diffs (concurrency, auth, data), review the diff yourself as well.
-4. Failing QA or `changes` from review → a new fix `delegate_task` to an implementer with the findings (escalate one route tier after 2 failed rounds: free → Haiku/Sonnet → you). After 3 failures on the same error, re-plan that task.
+4. Failing QA or `changes` from review → a new fix `delegate_task` to an implementer with the findings (escalate one route tier after 2 failed rounds: free → Codex → Haiku/Sonnet → you, per routing.md). After 3 failures on the same error, re-plan that task.
 Fix trivial findings (a line or two) yourself instead of starting a delegate.
 
 ## Phase 6 - Integrate (one merge at a time)
