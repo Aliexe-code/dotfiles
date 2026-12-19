@@ -4,6 +4,7 @@
 // cheaper models, and Opus merges each wave. Never pushes, never touches the default branch.
 // Role texts and profiles come from ~/.claude/skills/t3-team (single source of truth).
 import { readFileSync, mkdirSync, appendFileSync, writeFileSync, existsSync } from "node:fs";
+import { execFile } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -48,9 +49,14 @@ const implModel = (route: string, priv: boolean, attempt: number, picks: FreePic
   const chain = chainFor(kindOf(route), priv, picks, paused);
   return chain[Math.min(attempt, chain.length - 1)];
 };
-// The reviewer comes from a different model family than the implementer.
-const reviewerFor = (impl: Model, paused: readonly string[]): Model =>
-  impl.instanceId === "codex" || paused.includes("codex") ? SONNET_HIGH : codex("high");
+// The reviewer comes from a different model family than the implementer. While Codex is paused,
+// Sonnet's own work goes to Opus, so a model never reviews itself.
+const reviewerFor = (impl: Model, paused: readonly string[]): Model => {
+  if (impl.instanceId !== "codex" && !paused.includes("codex")) return codex("high");
+  return impl.model === SONNET.model ? OPUS : SONNET_HIGH;
+};
+// Used when the first reviewer crashes or times out, so a task is never merged unreviewed.
+const backupReviewer = (first: Model): Model => (first.model === SONNET_HIGH.model ? OPUS : SONNET_HIGH);
 const PAUSED = join(homedir(), ".local/state/t3-routing/paused.tsv");
 const readPaused = (): string[] => {
   try {
@@ -157,15 +163,34 @@ const boardNote = (board: string, line: string) => {
   appendFileSync(join(board, "board.md"), `${line}\n`);
 };
 
+// Asks the providers whether they are out of quota and updates paused.tsv. Never fails the run.
+const providerOf = (m: Model) =>
+  m.instanceId === "codex" ? "codex" : m.model.startsWith("opencode/") ? "opencode-free" : undefined;
+const checkLimits = (providers: readonly string[]) =>
+  Effect.promise(
+    () =>
+      new Promise<string>((resolve) =>
+        execFile(join(homedir(), ".local/bin/t3limits"), [...providers], { timeout: 120_000 }, (err, out) =>
+          resolve(String(out).trim() || `limit check did not run: ${err?.message ?? "no output"}`),
+        ),
+      ),
+  );
+
 // ---------- workflow ----------
 workflow(
   "team",
-  { version: 2, payload: Payload, asks: { plan: "Approve team plan" } },
+  { version: 5, payload: Payload, asks: { plan: "Approve team plan" } },
   Effect.fn(function* (p, run) {
     const width = Math.max(1, Math.min(4, p.width ?? 2));
     const priv = p.private ?? p.project.startsWith(join(homedir(), "work") + "/");
     yield* title(`team: ${p.goal.slice(0, 120)}`);
 
+    // Before any routing: skip providers that are out of quota, and bring back those that recovered.
+    const limits = yield* step(
+      "check-limits",
+      { returns: Schema.String },
+      checkLimits(priv ? ["codex"] : ["codex", "opencode-free"]),
+    );
     const texts = yield* step(
       "load-texts",
       { returns: Texts },
@@ -173,7 +198,7 @@ workflow(
         const board = join(STATE, `wf-${run.id.replace(/[^A-Za-z0-9._-]/g, "_")}`);
         mkdirSync(join(board, "status"), { recursive: true });
         if (!existsSync(join(board, "board.md")))
-          writeFileSync(join(board, "board.md"), `# t3team workflow run\n\nGoal: ${p.goal}\nProject: ${p.project}\nRun: ${run.id}\n\n`);
+          writeFileSync(join(board, "board.md"), `# t3team workflow run\n\nGoal: ${p.goal}\nProject: ${p.project}\nRun: ${run.id}\n\nProviders:\n${limits}\n\n`);
         const profiles: Record<string, string> = {};
         for (const n of ["go", "frontend", "scripts", "docs", "default"]) profiles[n] = read(`profiles/${n}.md`);
         const free: Record<string, string[]> = {};
@@ -235,7 +260,7 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
       Effect.sync(() =>
         boardNote(
           texts.board,
-          `Integration branch: ${pl.baseBranch} @ ${pl.baseCommit}\nPlan thread: ${plan.thread}\n\n| task | wave | route | owns |\n|---|---|---|---|\n${pl.tasks
+          `Integration branch: ${pl.baseBranch} @ ${pl.baseCommit}\nPlan thread: ${JSON.stringify(plan.thread)}\n\n| task | wave | route | owns |\n|---|---|---|---|\n${pl.tasks
             .map((t) => `| ${t.id} | ${t.wave} | ${t.route} | ${t.owns.join(", ")} |`)
             .join("\n")}\n`,
         ),
@@ -259,6 +284,16 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
     const pipeline = (t: typeof Task.Type) =>
       Effect.gen(function* () {
         const body = taskBlock(t, pl);
+        // After a worker dies, record a usage limit so later runs and other threads skip that provider.
+        const recheck = (name: string, m: Model) => {
+          const provider = providerOf(m);
+          if (!provider) return Effect.void;
+          return step(
+            `limits-${name}`,
+            { returns: Schema.Void },
+            Effect.map(checkLimits([provider]), (r: string) => boardNote(texts.board, `- ${name} failed, ${r}`)),
+          );
+        };
         const worker = (attempt: number) =>
           agent.try(`impl-${t.id}-${attempt}`, {
             project: p.project,
@@ -274,6 +309,8 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
         let impl = yield* worker(0);
         let models = `impl ${implModel(t.route, priv, 0, texts.free, texts.paused).model}`;
         while ((impl.outcome === "failed" || impl.value.status !== "done") && attempt < 2) {
+          if (impl.outcome === "failed")
+            yield* recheck(`impl-${t.id}-${attempt}`, implModel(t.route, priv, attempt, texts.free, texts.paused));
           attempt += 1;
           impl = yield* worker(attempt);
           models += ` -> ${implModel(t.route, priv, attempt, texts.free, texts.paused).model}`;
@@ -293,19 +330,44 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
             returns: QaReport,
             brief: `${texts.qa}\n\nYour worktree already starts at the implementer's commit ${commit}. Commit your tests and return that commit (or ${commit} if you added none).\nRUN_DIR: ${texts.board}\nTask id: ${t.id}\n\n${body}`,
           });
-        const review = (commit: string) =>
-          agent.try(`review-${t.id}`, {
+        const review = (n: number, commit: string, model: Model, suffix = "") =>
+          agent.try(`review-${t.id}-${n}${suffix}`, {
             project: p.project,
-            model: reviewerFor(implModel(t.route, priv, attempt, texts.free, texts.paused), texts.paused),
-            title: `${t.id}: review`,
+            model,
+            title: `${t.id}: review${n ? " (re-check)" : ""}${suffix ? " (backup)" : ""}`,
             workspace: { type: "worktree", baseRef: commit, startFromOrigin: false },
             timeout: "45 minutes",
             returns: Review,
             brief: `${texts.reviewer}\n\nReview \`git diff ${pl.baseCommit}..${commit}\`. Implementer model: ${models}.\n\n${body}`,
           });
 
+        // Reviews by a different model family than the author; one backup reviewer if the first one fails to run.
+        const reviewed = (n: number, commit: string, author: Model) =>
+          Effect.gen(function* () {
+            const first = reviewerFor(author, texts.paused);
+            models += `, review ${first.model}`;
+            const one = yield* review(n, commit, first);
+            if (one.outcome === "done") return one;
+            yield* recheck(`review-${t.id}-${n}`, first);
+            const second = backupReviewer(first);
+            models += ` -> ${second.model}`;
+            return yield* review(n, commit, second, "-backup");
+          });
+        const unreviewed = (commit: string, why: string) => ({
+          id: t.id,
+          state: "failed" as const,
+          commit: "",
+          models,
+          notes: `not merged, no completed review of ${commit}: ${why}`,
+        });
+
         let q = yield* qa(0, impl.value.commit);
-        let rv = q.outcome === "done" && q.value.verdict === "pass" ? yield* review(q.value.commit) : undefined;
+        models += ", qa sonnet";
+        let rv =
+          q.outcome === "done" && q.value.verdict === "pass"
+            ? yield* reviewed(0, q.value.commit, implModel(t.route, priv, attempt, texts.free, texts.paused))
+            : undefined;
+        if (q.outcome === "done" && rv && rv.outcome === "failed") return unreviewed(q.value.commit, rv.reason);
         const blocking =
           rv && rv.outcome === "done"
             ? rv.value.findings.filter((f) => f.severity !== "minor").map((f) => `${f.file}: ${f.issue}`)
@@ -329,14 +391,24 @@ ${Object.entries(texts.profiles).map(([k, v]) => `### ${k}\n${v}`).join("\n")}`,
           q = yield* qa(1, fix.value.commit);
           if (q.outcome === "failed" || q.value.verdict === "fail")
             return { id: t.id, state: "failed" as const, commit: "", models, notes: "QA still failing after fix" };
-          rv = undefined;
+          rv = yield* reviewed(1, q.value.commit, implModel(t.route, priv, attempt + 1, texts.free, texts.paused));
+          if (rv.outcome === "failed") return unreviewed(q.value.commit, rv.reason);
+          const still = rv.value.findings.filter((f) => f.severity !== "minor").map((f) => `${f.file}: ${f.issue}`);
+          if (still.length > 0)
+            return {
+              id: t.id,
+              state: "failed" as const,
+              commit: "",
+              models,
+              notes: `not merged, review of ${q.value.commit} still blocking after fix: ${still.join("; ")}`,
+            };
         }
         const minor = rv && rv.outcome === "done" ? rv.value.findings.map((f) => `${f.severity} ${f.file}: ${f.issue}`) : [];
         return {
           id: t.id,
           state: "ready" as const,
           commit: q.outcome === "done" ? q.value.commit : impl.value.commit,
-          models: `${models}, qa sonnet, review ${reviewerFor(implModel(t.route, priv, attempt, texts.free, texts.paused), texts.paused).model}`,
+          models,
           notes: minor.join("; "),
         };
       });

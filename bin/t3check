@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# t3check: is the T3 Code + Claude + Codex + OpenCode setup wired up correctly?
+# Read-only, makes no model calls. Exit code 1 if anything failed.
+# t3check --live also sends one tiny prompt to Codex and a free OpenCode model, to catch usage limits.
+set -u
+fail=0
+ok()   { printf '  ok    %s\n' "$1"; }
+bad()  { printf '  FAIL  %s\n' "$1"; fail=1; }
+note() { printf '  note  %s\n' "$1"; }
+check() { local label=$1; shift; if "$@" >/dev/null 2>&1; then ok "$label"; else bad "$label"; fi; }
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+echo "Tools"
+for c in t3 claude codex opencode; do check "$c is installed" command -v "$c"; done
+check "T3 server answers" timeout 20 t3 workflow list
+
+echo "Skills"
+for d in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
+  n=$(find "$d" -maxdepth 1 -xtype l 2>/dev/null | wc -l)
+  if [ ! -d "$d" ]; then bad "$d is missing"
+  elif [ "$n" -eq 0 ]; then ok "no broken links in $d"
+  else bad "$n broken links in $d"; fi
+done
+for s in t3-team delegate-and-review fresh-session test-audit autonomous-task; do
+  check "Claude has $s" test -f "$HOME/.claude/skills/$s/SKILL.md"
+done
+
+echo "Codex"
+(cd "$tmp" && timeout 60 codex debug prompt-input hi) >"$tmp/codex" 2>/dev/null
+check "loads the global rules" grep -q 'Global rules for Codex and OpenCode' "$tmp/codex"
+check "sees test-audit" grep -q 'test-audit/SKILL.md' "$tmp/codex"
+
+echo "OpenCode"
+check "has the global rules" test -s "$HOME/.config/opencode/AGENTS.md"
+check "has test-audit" test -f "$HOME/.agents/skills/test-audit/SKILL.md"
+timeout 30 opencode debug agents >"$tmp/oc" 2>/dev/null
+check "is allowed to use test-audit" grep -q '"resource": "test-audit"' "$tmp/oc"
+
+echo "Team workflow"
+want=$(grep -oE 'version: [0-9]+' "$HOME/.t3/workflows/team.ts" 2>/dev/null | head -1 | grep -oE '[0-9]+')
+# An invalid payload cannot start a run; the reply shows whether the server knows the workflow.
+timeout 20 t3 workflow start team --key t3check-invalid --input '{}' >"$tmp/wf" 2>&1
+check "server has the team workflow" grep -q 'does not fit workflow team' "$tmp/wf"
+got=$(grep -aohE "team@[0-9]+" "$HOME/.t3/userdata/logs/boot-service.log" 2>/dev/null | tail -1)
+if [ -n "$want" ] && [ "$got" = "team@$want" ]; then ok "server loaded the current version ($got)"
+else bad "file is version ${want:-?}, server last loaded ${got:-nothing}"; fi
+
+echo "Context handoff"
+for e in UserPromptSubmit PostToolUse Stop; do
+  check "hook on $e" python3 -I -c 'import json,os,sys
+h=json.load(open(os.path.expanduser("~/.claude/settings.json")))["hooks"][sys.argv[1]]
+sys.exit("context-budget" not in json.dumps(h))' "$e"
+done
+echo '{"type":"assistant","message":{"model":"claude-opus-5-5","usage":{"input_tokens":990000}}}' >"$tmp/t.jsonl"
+printf '{"session_id":"t3check","transcript_path":"%s","cwd":"%s","hook_event_name":"Stop"}' "$tmp/t.jsonl" "$tmp" |
+  XDG_STATE_HOME="$tmp/state" "$HOME/.claude/hooks/context-budget.sh" stop >"$tmp/hook" 2>/dev/null
+check "hook blocks an unsaved long thread" grep -q '"decision": "block"' "$tmp/hook"
+
+if [ "${1:-}" = "--live" ]; then
+  echo "Live calls"
+  live() { # label, command...: passes only if the model really answered
+    local label=$1; shift
+    (cd "$tmp" && timeout 100 "$@" </dev/null) >"$tmp/live" 2>&1
+    if grep -qxE '[[:space:]]*PONG[[:space:]]*' "$tmp/live"; then ok "$label answers"
+    else bad "$label: $(grep -iE 'error|limit|expired' "$tmp/live" | tail -1 | cut -c1-200)"; fi
+  }
+  live "Codex" codex exec --skip-git-repo-check -m gpt-6-luna "Reply with exactly the word that is P-O-N-G without dashes"
+  live "OpenCode free" opencode run -m opencode/deepseek-v4.1-flash-free "Reply with exactly the word that is P-O-N-G without dashes"
+fi
+
+check "usage-limit detection is installed" test -x "$HOME/.local/bin/t3limits"
+
+echo "Paused providers"
+p="$HOME/.local/state/t3-routing/paused.tsv"
+if [ -f "$p" ] && [ "$(tail -n +2 "$p" | grep -c .)" -gt 0 ]; then
+  while IFS=$'\t' read -r prov until why; do [ -n "$prov" ] && note "$prov until $until: $why"; done < <(tail -n +2 "$p")
+else ok "none"; fi
+
+echo
+if [ "$fail" -eq 0 ]; then echo "All checks passed."; else echo "Something failed, see FAIL above."; fi
+exit "$fail"

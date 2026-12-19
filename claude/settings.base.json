@@ -1,11 +1,27 @@
 {
   "permissions": {
     "defaultMode": "bypassPermissions",
-    "deny": [
-      "Bash(rm -rf *)"
-    ],
+    "deny": [],
     "ask": [
-      "Bash(git push *)"
+      "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(rm -r *)",
+      "Bash(sudo *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(dd *)",
+      "Bash(mkfs*)",
+      "Bash(shutdown*)",
+      "Bash(reboot*)",
+      "Bash(docker system prune*)",
+      "Bash(docker volume rm*)",
+      "Bash(podman system prune*)",
+      "Bash(podman volume rm*)",
+      "Bash(gh repo delete*)"
     ]
   },
   "sandbox": {
@@ -51,6 +67,17 @@
           {
             "type": "command",
             "command": "~/.claude/hooks/context-budget.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/context-budget.sh stop",
             "timeout": 5
           }
         ]

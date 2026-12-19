@@ -1,0 +1,92 @@
+#!/usr/bin/env -S python3 -I
+"""t3limits [--force] [codex] [opencode-free]: find out which providers hit a usage limit.
+
+Sends one tiny prompt to each provider and updates ~/.local/state/t3-routing/paused.tsv:
+limit hit -> paused until its reset time; answers -> pause removed; any other error -> unchanged.
+A provider already paused until a future time is not called again unless --force is given.
+"""
+import concurrent.futures, datetime as dt, fcntl, os, re, subprocess, sys, tempfile
+
+PROBES = {  # provider: (command, pause length in hours when the error gives no reset time)
+    "codex": (["codex", "exec", "--skip-git-repo-check", "-m", "gpt-6-luna"], 5),
+    "opencode-free": (["opencode", "run", "-m", "opencode/deepseek-v4.1-flash-free"], 12),
+}
+ASK = "Reply with exactly the word that is P-O-N-G without dashes"
+LIMIT = re.compile(r"usage limit|rate limit|too many requests|\b429\b|UsageLimit", re.I)
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME") or f"{HOME}/.local/state", "t3-routing")
+FILE = os.path.join(STATE, "paused.tsv")
+# The T3 service may run with a short PATH.
+ENV = dict(os.environ, PATH=os.pathsep.join([os.environ.get("PATH", ""), f"{HOME}/.local/bin", f"{HOME}/.opencode/bin"]))
+now = dt.datetime.now().astimezone()
+
+
+def rows():
+    try:
+        with open(FILE) as f:
+            return [l.rstrip("\n").split("\t") for l in f.readlines()[1:] if l.strip()]
+    except FileNotFoundError:
+        return []
+
+
+def save(provider, row):
+    os.makedirs(STATE, exist_ok=True)
+    with open(FILE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        keep = [r for r in rows() if r[0] != provider] + ([row] if row else [])
+        with open(FILE + ".new", "w") as f:
+            f.write("provider\tuntil\treason\n" + "".join("\t".join(r) + "\n" for r in keep))
+        os.replace(FILE + ".new", FILE)
+
+
+def reset_time(text, hours):
+    m = re.search(r"try again at ([A-Z][a-z]{2}) (\d+)(?:st|nd|rd|th)?, (\d{4}) (\d+:\d\d [AP]M)", text)
+    if m:
+        return dt.datetime.strptime(" ".join(m.groups()), "%b %d %Y %I:%M %p").astimezone()
+    m = re.search(r"try again at (\d+:\d\d [AP]M)", text)
+    if m:
+        at = dt.datetime.combine(now.date(), dt.datetime.strptime(m[1], "%I:%M %p").time()).astimezone()
+        return at if at > now else at + dt.timedelta(days=1)
+    return now + dt.timedelta(hours=hours)
+
+
+def still_paused(provider):
+    for r in rows():
+        if r[0] == provider and len(r) > 1:
+            try:
+                if dt.datetime.fromisoformat(r[1].replace("Z", "+00:00")).astimezone() > now:
+                    return r[1]
+            except ValueError:
+                pass  # "manual": probe it, so it recovers by itself
+    return None
+
+
+def check(name, force):
+    until = None if force else still_paused(name)
+    if until:
+        return f"{name}: paused until {until}"
+    cmd, hours = PROBES[name]
+    with tempfile.TemporaryDirectory() as cwd:
+        try:
+            out = subprocess.run(cmd + [ASK], cwd=cwd, env=ENV, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, timeout=90).stdout
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return f"{name}: unknown, pause list unchanged ({type(e).__name__})"
+    if any(l.strip() == "PONG" for l in out.splitlines()):
+        save(name, None)
+        return f"{name}: ok"
+    if LIMIT.search(out):
+        until = reset_time(out, hours).isoformat(timespec="seconds")
+        save(name, [name, until, f"usage limit, found by t3limits {now:%Y-%m-%d}"])
+        return f"{name}: limit hit, paused until {until}"
+    last = next((l for l in reversed(out.splitlines()) if l.strip()), "no output")
+    return f"{name}: unknown, pause list unchanged ({last.strip()[:150]})"
+
+
+args = sys.argv[1:]
+names = [a for a in args if a != "--force"] or list(PROBES)
+if any(n not in PROBES for n in names):
+    sys.exit("usage: t3limits [--force] [codex] [opencode-free]")
+with concurrent.futures.ThreadPoolExecutor() as pool:
+    for line in pool.map(lambda n: check(n, "--force" in args), names):
+        print(line)

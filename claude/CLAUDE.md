@@ -1,3 +1,9 @@
+# Run commands yourself (all projects)
+- The user gives full access and does not want to run commands. Run everything yourself: setup, tests, config, cleanup of files you created. Never hand over a command you can run.
+- Ask first only for critical actions: deleting things you did not create, sudo/system changes, force-push or discarding uncommitted work, production deploys, migrations on shared databases, spending money, messages to real people. Ask in one short question, then run it yourself.
+- Only what you truly cannot do (passwords, browser sign-in, renewing a key) goes to the user, with the exact step.
+- Project rules that are stricter still win.
+
 # Session handoff (all projects)
 - PROGRESS.md lives in the MAIN checkout root (not in a worktree): `$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/PROGRESS.md`. It is git-ignored and loaded automatically at session start by a hook.
 - Several sessions share it. Each session owns ONE section headed `## <branch name>`. On "wrap up" (or before a session ends after real work): re-read the file right before writing, then replace only your own section with: date, worktree path, done, in progress (with file paths), next steps, open questions (max 15 lines). Never edit or delete other sections; delete your own once its branch is merged.

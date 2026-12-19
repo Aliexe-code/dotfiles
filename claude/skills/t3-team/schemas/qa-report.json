@@ -24,6 +24,19 @@
         "properties": { "criterion": { "type": "string" }, "evidence": { "type": "string" }, "repro": { "type": "string" } }
       }
     },
+    "defectChecks": {
+      "type": "array",
+      "description": "Key tests run against a deliberately broken throwaway copy.",
+      "items": {
+        "type": "object",
+        "required": ["criterion", "defect", "test", "caught"],
+        "properties": {
+          "criterion": { "type": "string" }, "defect": { "type": "string" }, "test": { "type": "string" },
+          "caught": { "type": "boolean", "description": "True only if the test failed on its assertion." },
+          "note": { "type": "string" }
+        }
+      }
+    },
     "flaky": { "type": "array", "items": { "type": "string" } }
   }
 }

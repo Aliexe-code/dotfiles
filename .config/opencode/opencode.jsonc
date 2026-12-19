@@ -12,7 +12,8 @@
     "skill": {
       "*": "deny",
       "tdd": "allow",
-      "diagnosing-bugs": "allow"
+      "diagnosing-bugs": "allow",
+      "test-audit": "allow"
     }
   }
 }

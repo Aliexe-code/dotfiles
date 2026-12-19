@@ -27,6 +27,7 @@ If the goal is small enough for one worker, plan one task and skip parallelism. 
 
 ## Phase 3 - Contracts first
 Before any writer starts: write the shared interfaces, types, stubs and test-command list, and **commit them** on BASE_BRANCH (worktrees branch from your last commit; uncommitted edits do not reach workers). Put a short copy of each contract in `RUN_DIR/contracts/`.
+When tasks share state, the contract also says which states and transitions are allowed, which component owns each write, and what empty, last-item and error results look like. Separate files do not stop two tasks from disagreeing about behavior.
 
 ## Phase 4 - Fan out, wave by wave
 For each task in the current wave, `delegate_task` with:
@@ -38,12 +39,19 @@ Update the board's Status column at each wake-up.
 When an implementer reports `done`:
 1. Check its `files_changed` against its `owns`. Edits outside `owns` → send it back with a new `delegate_task` (a fix task) or reject.
 2. Delegate QA (`role: "test"`, QA route) with the QA brief, the task JSON and the worker's branch and commit.
+   Reject a QA pass that shows no defect check (a key test failing on a deliberately broken copy) for a high-impact criterion, or that ran zero tests.
 3. When QA passes, delegate a review (`role: "review"`, reviewer route) with the reviewer brief. If the implementer was a free model, the reviewer route already uses a different model family. For risky diffs (concurrency, auth, data), review the diff yourself as well.
 4. Failing QA or `changes` from review → a new fix `delegate_task` to an implementer with the findings (escalate one route tier after 2 failed rounds: free → Codex → Haiku/Sonnet → you, per routing.md). After 3 failures on the same error, re-plan that task.
 Fix trivial findings (a line or two) yourself instead of starting a delegate.
 
 ## Phase 6 - Integrate (one merge at a time)
-In dependency order (contracts → leaves → wiring): merge the task's commit into BASE_BRANCH, then run the full check suite. On a conflict or red checks: resolve trivial ones yourself; otherwise send a fix task ("rebase on BASE_BRANCH at <sha>, fix X"). Then start the next wave.
+In dependency order (contracts → leaves → wiring): merge the task's commit into BASE_BRANCH, then run the full check suite and repeat the acceptance scenarios of already merged tasks that it touches. On a conflict or red checks: resolve trivial ones yourself; otherwise send a fix task ("rebase on BASE_BRANCH at <sha>, fix X"). Then start the next wave.
+
+Do not start a wave that builds on unreviewed or failing work. Unrelated tasks may continue.
+
+## Unattended runs and resuming
+- Unattended (the user will be away): follow the `autonomous-task` skill. Agree on a time limit, a failure limit and what needs the user. Try the acceptance check on one known-good and one known-bad case first. Keep time for the final checks and report. A limit written in a brief does not stop a hung worker, so report any limit T3 does not enforce.
+- Resuming after an interruption or a context reset: compare `board.md` with `git status`, the current commits and the delegates' real state before starting anything. Never start a second worker on files a running one owns. Reuse an earlier check result only if the code it tested is unchanged.
 
 ## Phase 7 - Report
 When all tasks are merged and the full checks are green, finish the board and reply with: what was built, BASE_BRANCH and its last commit, checks run and their results, models used per task, anything skipped or risky, and the exact commands the user can run to review (`git log`, `git diff <default>...BASE_BRANCH`). Do not merge into the default branch.

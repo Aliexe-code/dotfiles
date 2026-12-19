@@ -18,7 +18,10 @@ model in this thread): ignore this skill. Finish your task and report.
 The `context-budget` hook measures real token use and reminds you:
 - **Checkpoint** (default 120k tokens): write or update the handoff (step 2).
   Keep working. If the remaining work is long, reset at the next task boundary.
-- **Reset** (default 200k, again every +50k): reset at the next safe point (step 3).
+- **Reset** (default 200k, again every +50k, and never later than half the model's
+  window): reset at the next safe point (step 3).
+- **Enforced at the end of a turn:** past the reset point, the hook stops the turn from
+  ending once per level until a handoff was written in the last 30 minutes.
 
 Also reset, whatever the token count, when:
 - the user starts a task unrelated to the current one (the old context is pure noise for it);
@@ -31,7 +34,7 @@ Also reset, whatever the token count, when:
 Do not reset in the middle of an edit, while tests are half-fixed, or while
 delegated workers you started are still running (wait for them, review their
 results, then reset). Never reset for a short question you can answer now.
-Tune thresholds with the env vars `CLAUDE_CTX_SOFT`, `CLAUDE_CTX_HARD`, `CLAUDE_CTX_STEP`.
+Tune thresholds with the env vars `CLAUDE_CTX_SOFT`, `CLAUDE_CTX_HARD`, `CLAUDE_CTX_STEP`, `CLAUDE_CTX_WINDOW`.
 
 ## 2. Write the handoff
 

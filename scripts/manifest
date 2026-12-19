@@ -33,8 +33,13 @@ LINK_PATHS=(
   "claude/hooks/handoff-path.sh:.claude/hooks/handoff-path.sh"
   "claude/hooks/context-budget.sh:.claude/hooks/context-budget.sh"
   "freebench:.local/share/freebench"
+  "agents/AGENTS.md:.codex/AGENTS.md"
+  "agents/AGENTS.md:.config/opencode/AGENTS.md"
+  "claude/skills/test-audit:.agents/skills/test-audit" # shared with Codex and OpenCode
   "bin/menu:.local/bin/menu"
   "bin/browser:.local/bin/browser"
+  "bin/t3check:.local/bin/t3check"
+  "bin/t3limits:.local/bin/t3limits"
 )
 
 # Every child of the repo dir is symlinked into the home dir: "repo/dir:home/dir".

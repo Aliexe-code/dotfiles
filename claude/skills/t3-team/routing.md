@@ -6,10 +6,13 @@ The goal is to spend Claude quota last: free OpenCode models and Codex (ChatGPT 
 ## 0. Check which providers are paused
 Read `~/.local/state/t3-routing/paused.tsv` (`provider<TAB>until<TAB>reason`; `until` is an ISO
 time or `manual`). Skip every provider listed whose `until` is `manual` or still in the future.
+Run `t3limits` once at the start of a team run: it asks Codex and the free models, records any usage
+limit with its reset time, and removes pauses that are over. Run `t3limits <provider>` when a
+delegate fails without a clear reason: T3 often reports only "turn cut short". On a private project run `t3limits codex`.
 Providers: `opencode-free` (`opencode/*-free`, `big-pickle`), `opencode-go` (`opencode-go/*`), `codex`.
 - When a delegate fails with a rate or usage limit (429, "usage limit", "rate limit",
-  `FreeUsageLimitError`, "You've hit your usage limit"), add or update that provider's line: use the
-  reset time from the error if it gives one, else `now + 5h` for codex and `manual` for OpenCode.
+  `FreeUsageLimitError`, "You've hit your usage limit"), add or update that provider's line: run
+  `t3limits --force <provider>`, which writes the reset time. Edit the file by hand only for `opencode-go`.
 - When the user says a provider has reset, delete its line.
 
 ## 1. Classify the task
@@ -31,8 +34,11 @@ Providers: `opencode-free` (`opencode/*-free`, `big-pickle`), `opencode-go` (`op
 5. **Sonnet 5.5** (`claudeAgent`, `claude-sonnet-5-5`, effort medium; high for tricky logic).
 6. **Opus does it itself.**
 
-Codex notes: it reads `AGENTS.md`, not `CLAUDE.md`, and has none of your skills, so the brief must
-carry every rule the worker needs. Pass the brief with `isolation: "shared"` as for any worker.
+Codex notes: it reads `AGENTS.md`, not `CLAUDE.md`, so the brief must carry every rule the worker
+needs. It loads skills from `~/.agents/skills`, not `~/.claude/skills`. Its catalog can list names
+without descriptions, so name the skill in the brief (`$test-audit`) instead of expecting it to choose one.
+OpenCode notes: it uses `~/.agents/skills` too, but only skills allowed in `opencode.jsonc`
+(`tdd`, `diagnosing-bugs`, `test-audit`). Pass the brief with `isolation: "shared"` as for any worker.
 
 **Every brief must make failure hard:** goal, files the worker may touch, acceptance criteria
 written as checks, the facts you already looked up (versions, paths, error text), and the exact
@@ -58,12 +64,19 @@ command it must run before reporting ("do not report done until `<cmd>` passes; 
 ## 3. Review every result, whoever did it
 Free model, Haiku or Sonnet: read the real diff or files, run the project's checks yourself, and check edits stayed inside the files the worker owned. Never pass on a worker's claim that tests pass without running them.
 
+Test tasks: do not accept new tests until a key one has failed on a deliberately broken copy
+(`test-audit` skill). Zero tests run is not a pass.
+
 ## 4. Record the outcome (keeps the scoreboard honest)
 After each reviewed delegation to a free model (not Codex or Claude: the file feeds the free-model scoreboard), append one line to `~/.local/share/freebench/live.tsv`
 (create it with the header `date	model	task	outcome` if missing):
 `<YYYY-MM-DD>	<model>	<type>	<pass|fixed|fail>`
 pass = accepted as is; fixed = accepted after you fixed a line or two; fail = escalated.
 At the end of a session with new lines, run `python3 -I ~/.local/share/freebench/scoreboard.py` to refresh `free-models.md`.
+
+Many free models tie at 1.00 on the benchmark, where speed alone decides the rank. Treat a tie as
+"not yet told apart" and trust `live.tsv` outcomes more. Before changing the chain or a default
+model, use the `workflow-evaluation` skill: same tasks, same start, fresh sessions, failures counted.
 
 ## 5. Fixed roles in t3-team
 | Role | Model |
