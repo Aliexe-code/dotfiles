@@ -257,6 +257,7 @@ purpose so this repo stays about configuration.
 | Skills (delegate-and-review, t3-team, tdd, …) | `claude/skills/` | `~/.claude/skills/<name>` |
 | Setup check (run `t3check`) | `bin/t3check` | `~/.local/bin/t3check` |
 | Usage-limit detection (run by the team workflow) | `bin/t3limits` | `~/.local/bin/t3limits` |
+| Block force-push and deletion of main branches | `bin/gh-protect` | `~/.local/bin/gh-protect` |
 | Global rules for Codex and OpenCode | `agents/AGENTS.md` | `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md` |
 | `test-audit` skill for Codex and OpenCode | `claude/skills/test-audit/` | `~/.agents/skills/test-audit` |
 | Claude Code base settings | `claude/settings.base.json` (only fills in missing keys) | `~/.claude/settings.json` |

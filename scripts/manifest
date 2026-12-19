@@ -40,6 +40,7 @@ LINK_PATHS=(
   "bin/browser:.local/bin/browser"
   "bin/t3check:.local/bin/t3check"
   "bin/t3limits:.local/bin/t3limits"
+  "bin/gh-protect:.local/bin/gh-protect"
 )
 
 # Every child of the repo dir is symlinked into the home dir: "repo/dir:home/dir".

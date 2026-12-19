@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# gh-protect [--pr] owner/repo...: protect the default branch on GitHub with a ruleset.
+# Default: no force-push, no branch deletion (normal pushes still work).
+# --pr: also require every change to go through a pull request.
+# Safe to run again: it updates its own ruleset and leaves others alone.
+set -u
+name="protect-default-branch"; pr=""
+[ "${1:-}" = "--pr" ] && { pr=',{"type":"pull_request","parameters":{"required_approving_review_count":0,"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_review_thread_resolution":true}}'; shift; }
+[ $# -gt 0 ] || { echo "usage: gh-protect [--pr] owner/repo..." >&2; exit 2; }
+body='{"name":"'$name'","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},"rules":[{"type":"deletion"},{"type":"non_fast_forward"}'$pr']}'
+fail=0
+for repo in "$@"; do
+  if ! list=$(gh api "repos/$repo/rulesets?includes_parents=false" --jq ".[]|select(.name==\"$name\")|.id" 2>&1); then
+    echo "FAIL  $repo: $(printf '%s' "$list" | grep -oE '"message": ?"[^"]*"|gh: .*' | head -1 | cut -c1-160)"; fail=1; continue
+  fi
+  if [ -n "$list" ]; then method=PUT path="repos/$repo/rulesets/$list"; else method=POST path="repos/$repo/rulesets"; fi
+  if ! out=$(printf '%s' "$body" | gh api -X "$method" "$path" --input - 2>&1); then
+    echo "FAIL  $repo: $(printf '%s' "$out" | grep -oE 'gh: .*' | head -1 | cut -c1-160)"; fail=1; continue
+  fi
+  branch=$(gh api "repos/$repo" --jq .default_branch)
+  echo "ok    $repo ($branch): $(gh api "repos/$repo/rules/branches/$branch" --jq '[.[].type]|unique|join(", ")')"
+done
+exit $fail
